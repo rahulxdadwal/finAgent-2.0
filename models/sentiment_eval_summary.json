@@ -1,0 +1,63 @@
+{
+  "model_type": "TF-IDF + Balanced Logistic Regression",
+  "hyperparameters": {
+    "max_features": 6000,
+    "ngram_range": [
+      1,
+      2
+    ],
+    "C": 2.5
+  },
+  "test_accuracy": 0.7721,
+  "test_macro_f1": 0.7031,
+  "confusion_matrix": [
+    [
+      164,
+      38,
+      62
+    ],
+    [
+      42,
+      250,
+      63
+    ],
+    [
+      101,
+      92,
+      934
+    ]
+  ],
+  "classification_report": {
+    "Bearish (0)": {
+      "precision": 0.5342019543973942,
+      "recall": 0.6212121212121212,
+      "f1-score": 0.574430823117338,
+      "support": 264.0
+    },
+    "Bullish (1)": {
+      "precision": 0.6578947368421053,
+      "recall": 0.704225352112676,
+      "f1-score": 0.6802721088435374,
+      "support": 355.0
+    },
+    "Neutral (2)": {
+      "precision": 0.8819641170915958,
+      "recall": 0.8287488908606921,
+      "f1-score": 0.8545288197621226,
+      "support": 1127.0
+    },
+    "accuracy": 0.7720504009163803,
+    "macro avg": {
+      "precision": 0.6913536027770317,
+      "recall": 0.718062121395163,
+      "f1-score": 0.7030772505743327,
+      "support": 1746.0
+    },
+    "weighted avg": {
+      "precision": 0.7838233147205543,
+      "recall": 0.7720504009163803,
+      "f1-score": 0.7767470308215035,
+      "support": 1746.0
+    }
+  }
+}

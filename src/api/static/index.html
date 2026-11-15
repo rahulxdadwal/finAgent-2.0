@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FinAgent 2.0 | Multi-Agent Financial Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg-dark: #0a0d14;
+      --bg-card: #121824;
+      --bg-surface: #1a2233;
+      --border-color: #243049;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --bull-green: #10b981;
+      --bull-bg: rgba(16, 185, 129, 0.12);
+      --bear-red: #ef4444;
+      --bear-bg: rgba(239, 68, 68, 0.12);
+      --gold-accent: #f59e0b;
+      --text-main: #f3f4f6;
+      --text-muted: #94a3b8;
+      --font-sans: 'Plus Jakarta Sans', -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: rgba(18, 24, 36, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-color);
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand-logo {
+      width: 32px;
+      height: 32px;
+      background: linear-gradient(135deg, #3b82f6, #10b981);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1.1rem;
+      color: #fff;
+    }
+
+    .brand-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-tag {
+      font-size: 0.75rem;
+      background: #1e293b;
+      color: #38bdf8;
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      border: 1px solid #334155;
+      font-family: var(--font-mono);
+    }
+
+    .header-status {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+      font-size: 0.85rem;
+    }
+
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      color: var(--bull-green);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      background-color: var(--bull-green);
+      border-radius: 50%;
+      box-shadow: 0 0 8px var(--bull-green);
+    }
+
+    main {
+      flex: 1;
+      padding: 2rem;
+      max-width: 1440px;
+      margin: 0 auto;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    /* Control Panel */
+    .control-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 1.25rem 1.75rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.25rem;
+    }
+
+    .controls-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 1.25rem;
+    }
+
+    .input-field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .input-field label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .input-field input, .input-field select {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 0.6rem 0.9rem;
+      border-radius: 8px;
+      font-family: var(--font-sans);
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .input-field input:focus, .input-field select:focus {
+      border-color: var(--primary);
+    }
+
+    .btn {
+      padding: 0.65rem 1.4rem;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      border: none;
+      transition: all 0.2s;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+    }
+
+    .btn-secondary {
+      background: var(--bg-surface);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+    }
+
+    .btn-secondary:hover {
+      background: #252f44;
+    }
+
+    /* Executive Verdict Card */
+    .verdict-banner {
+      background: linear-gradient(135deg, rgba(26, 34, 51, 0.95), rgba(18, 24, 36, 0.95));
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 1.75rem;
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 2rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .action-badge {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      border-radius: 10px;
+      text-align: center;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+    }
+
+    .action-text {
+      font-size: 2.2rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.25rem;
+    }
+
+    .action-sub {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .verdict-STRONG_BUY { color: #10b981; border-color: #10b981; }
+    .verdict-BUY { color: #34d399; border-color: #34d399; }
+    .verdict-HOLD { color: #f59e0b; border-color: #f59e0b; }
+    .verdict-SELL { color: #f87171; border-color: #f87171; }
+    .verdict-STRONG_SELL { color: #ef4444; border-color: #ef4444; }
+
+    .verdict-details {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
+    }
+
+    .kpi-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+    }
+
+    .kpi-label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-weight: 600;
+      margin-bottom: 0.2rem;
+    }
+
+    .kpi-val {
+      font-size: 1.25rem;
+      font-weight: 700;
+      font-family: var(--font-mono);
+    }
+
+    .synthesis-text {
+      font-size: 0.92rem;
+      line-height: 1.5;
+      color: #cbd5e1;
+    }
+
+    /* Grid Sections */
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: #f8fafc;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 0.75rem;
+    }
+
+    /* Debate Section */
+    .debate-feed {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      max-height: 520px;
+      overflow-y: auto;
+      padding-right: 0.5rem;
+    }
+
+    .turn-bubble {
+      border-radius: 10px;
+      padding: 1rem 1.25rem;
+      border: 1px solid;
+    }
+
+    .turn-bull {
+      background: var(--bull-bg);
+      border-color: rgba(16, 185, 129, 0.3);
+    }
+
+    .turn-bear {
+      background: var(--bear-bg);
+      border-color: rgba(239, 68, 68, 0.3);
+    }
+
+    .turn-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.5rem;
+    }
+
+    .speaker-tag {
+      font-weight: 700;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .speaker-bull { color: var(--bull-green); }
+    .speaker-bear { color: var(--bear-red); }
+
+    .conviction-meter {
+      font-size: 0.75rem;
+      font-family: var(--font-mono);
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      background: rgba(0, 0, 0, 0.3);
+    }
+
+    .turn-thesis {
+      font-weight: 600;
+      font-size: 0.95rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .turn-list {
+      list-style-type: disc;
+      padding-left: 1.2rem;
+      font-size: 0.85rem;
+      color: #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .citation-chips {
+      margin-top: 0.6rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .citation-chip {
+      background: rgba(0,0,0,0.4);
+      border: 1px solid rgba(255,255,255,0.1);
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      padding: 0.15rem 0.4rem;
+      border-radius: 4px;
+      color: #93c5fd;
+    }
+
+    /* Risk Metrics Grid */
+    .metrics-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+
+    .metrics-table td, .metrics-table th {
+      padding: 0.6rem 0.75rem;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+
+    .metrics-table th {
+      text-align: left;
+      color: var(--text-muted);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+    }
+
+    .val-cell {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      text-align: right;
+    }
+
+    /* News Items */
+    .news-item {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      padding: 0.6rem 0;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .news-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .news-title {
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: #e2e8f0;
+    }
+
+    /* Loader */
+    #loading-indicator {
+      display: none;
+      align-items: center;
+      gap: 0.6rem;
+      font-size: 0.85rem;
+      color: var(--primary);
+      font-family: var(--font-mono);
+    }
+
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(59, 130, 246, 0.2);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <div class="brand-logo">FA</div>
+      <div class="brand-title">FinAgent 2.0</div>
+      <span class="brand-tag">Multi-Agent Engine</span>
+    </div>
+    <div class="header-status">
+      <div class="status-pill">
+        <div class="status-dot"></div>
+        <span>LangGraph Orchestrator Ready</span>
+      </div>
+      <div id="loading-indicator">
+        <div class="spinner"></div>
+        <span id="loading-text">Processing Multi-Agent Analysis...</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Control Bar -->
+    <div class="control-card">
+      <div class="controls-group">
+        <div class="input-field">
+          <label>Ticker Symbol</label>
+          <input type="text" id="ticker-input" value="AAPL" maxlength="5" style="width: 100px; text-transform: uppercase;">
+        </div>
+        <div class="input-field">
+          <label>Investment Horizon</label>
+          <select id="horizon-select">
+            <option value="3m">3 Months</option>
+            <option value="6m">6 Months</option>
+            <option value="12m" selected>12 Months</option>
+            <option value="24m">24 Months</option>
+          </select>
+        </div>
+        <div class="input-field">
+          <label>Risk Posture</label>
+          <select id="posture-select">
+            <option value="Aggressive">Aggressive</option>
+            <option value="Moderate" selected>Moderate</option>
+            <option value="Conservative">Conservative</option>
+            <option value="Defensive">Defensive</option>
+          </select>
+        </div>
+        <div class="input-field">
+          <label>Debate Rounds</label>
+          <select id="rounds-select">
+            <option value="1">1 Round</option>
+            <option value="2" selected>2 Rounds</option>
+            <option value="3">3 Rounds</option>
+          </select>
+        </div>
+      </div>
+      <div class="controls-group">
+        <button class="btn btn-primary" id="btn-analyze" onclick="triggerAnalysis()">
+          <span>⚡ Run Multi-Agent Analysis</span>
+        </button>
+        <button class="btn btn-secondary" id="btn-backtest" onclick="triggerBacktest()">
+          <span>📊 Run VectorBT Backtest</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Executive Arbiter Verdict -->
+    <section class="verdict-banner" id="verdict-banner">
+      <div class="action-badge" id="action-badge-box">
+        <div class="action-text verdict-BUY" id="action-val">BUY</div>
+        <div class="action-sub">Arbiter Consensus</div>
+      </div>
+      <div class="verdict-details">
+        <div class="kpi-row">
+          <div class="kpi-card">
+            <div class="kpi-label">Target Allocation</div>
+            <div class="kpi-val" id="alloc-val">12.0%</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Statistical Confidence</div>
+            <div class="kpi-val" id="conf-val">82%</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">ML Alpha Signal</div>
+            <div class="kpi-val" id="alpha-val" style="color: #38bdf8;">NEUTRAL</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Risk Posture</div>
+            <div class="kpi-val" id="posture-val">Moderate</div>
+          </div>
+        </div>
+        <div class="synthesis-text" id="synthesis-val">
+          Initiate analysis above to generate verified SEC EDGAR fundamental extractions, FinBERT time-decay sentiment scoring, quantitative Value-at-Risk computation, and adversarial multi-agent debate synthesis.
+        </div>
+      </div>
+    </section>
+
+    <!-- Mid Grid: Debate & Monte Carlo Charts -->
+    <div class="dashboard-grid">
+      <!-- Adversarial Debate Feed -->
+      <section class="card">
+        <div class="card-title">
+          <span>⚔️ Adversarial Bull vs. Bear Debate</span>
+        </div>
+        <div class="debate-feed" id="debate-feed">
+          <div style="color: var(--text-muted); font-size: 0.9rem; padding: 2rem; text-align: center;">
+            Click <strong>Run Multi-Agent Analysis</strong> to execute the cyclic debate state machine.
+          </div>
+        </div>
+      </section>
+
+      <!-- Quantitative Risk & Monte Carlo -->
+      <section class="card">
+        <div class="card-title">
+          <span>🎲 Quantitative Risk & Monte Carlo GBM (60-Day)</span>
+        </div>
+        <div style="height: 250px; position: relative;">
+          <canvas id="mcChart"></canvas>
+        </div>
+        <table class="metrics-table">
+          <thead>
+            <tr>
+              <th>Risk Metric</th>
+              <th style="text-align: right;">Value</th>
+              <th>Benchmark</th>
+              <th style="text-align: right;">SPY Relative</th>
+            </tr>
+          </thead>
+          <tbody id="risk-table-body">
+            <tr>
+              <td>1-Day 95% Historical VaR</td>
+              <td class="val-cell" id="r-var">-</td>
+              <td>Beta vs SPY</td>
+              <td class="val-cell" id="r-beta">-</td>
+            </tr>
+            <tr>
+              <td>1-Day 95% Expected Shortfall (CVaR)</td>
+              <td class="val-cell" id="r-cvar">-</td>
+              <td>Correlation (SPY)</td>
+              <td class="val-cell" id="r-corr">-</td>
+            </tr>
+            <tr>
+              <td>Annualized Volatility (&sigma;)</td>
+              <td class="val-cell" id="r-vol">-</td>
+              <td>Annualized Sharpe</td>
+              <td class="val-cell" id="r-sharpe">-</td>
+            </tr>
+            <tr>
+              <td>Historical Maximum Drawdown</td>
+              <td class="val-cell" id="r-mdd">-</td>
+              <td>Sortino Ratio</td>
+              <td class="val-cell" id="r-sortino">-</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
+
+    <!-- Bottom Grid: Fundamentals & Sentiment -->
+    <div class="dashboard-grid">
+      <!-- Fundamentals Report -->
+      <section class="card">
+        <div class="card-title">
+          <span>📑 SEC EDGAR Audited Fundamentals (XBRL)</span>
+        </div>
+        <table class="metrics-table">
+          <thead>
+            <tr>
+              <th>GAAP Metric</th>
+              <th style="text-align: right;">Value</th>
+              <th>Citation Chunk ID</th>
+              <th>Filing Section</th>
+            </tr>
+          </thead>
+          <tbody id="fund-table-body">
+            <tr><td colspan="4" style="text-align:center; color: var(--text-muted);">Awaiting analysis run</td></tr>
+          </tbody>
+        </table>
+        <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.5rem;" id="fund-commentary"></div>
+      </section>
+
+      <!-- FinBERT Sentiment Engine -->
+      <section class="card">
+        <div class="card-title">
+          <span>📰 FinBERT Sentiment with Exponential Time-Decay</span>
+        </div>
+        <div class="kpi-row" style="grid-template-columns: repeat(3, 1fr);">
+          <div class="kpi-card">
+            <div class="kpi-label">Bullish News</div>
+            <div class="kpi-val" id="s-bull" style="color: var(--bull-green);">-</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Neutral News</div>
+            <div class="kpi-val" id="s-neu">-</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Bearish News</div>
+            <div class="kpi-val" id="s-bear" style="color: var(--bear-red);">-</div>
+          </div>
+        </div>
+        <div id="news-feed" style="max-height: 250px; overflow-y: auto;">
+          <div style="color: var(--text-muted); font-size: 0.85rem; padding: 1rem; text-align: center;">No news stream ingested yet</div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Backtest Modal / Card -->
+    <section class="card" id="backtest-card" style="display: none;">
+      <div class="card-title">
+        <span>📈 VectorBT Algorithmic Backtest vs S&P 500 (SPY) Benchmark</span>
+      </div>
+      <div class="kpi-row" style="grid-template-columns: repeat(5, 1fr);">
+        <div class="kpi-card">
+          <div class="kpi-label">Strategy Return</div>
+          <div class="kpi-val" id="bt-strat-ret" style="color: var(--bull-green);">-</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">SPY Benchmark</div>
+          <div class="kpi-val" id="bt-bench-ret">-</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Sharpe Ratio</div>
+          <div class="kpi-val" id="bt-sharpe">-</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Max Drawdown</div>
+          <div class="kpi-val" id="bt-mdd" style="color: var(--bear-red);">-</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Win Rate</div>
+          <div class="kpi-val" id="bt-winrate">-</div>
+        </div>
+      </div>
+      <div style="height: 280px; position: relative;">
+        <canvas id="btChart"></canvas>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    let mcChartInstance = null;
+    let btChartInstance = null;
+
+    function showLoading(msg) {
+      document.getElementById('loading-indicator').style.display = 'flex';
+      document.getElementById('loading-text').innerText = msg;
+    }
+
+    function hideLoading() {
+      document.getElementById('loading-indicator').style.display = 'none';
+    }
+
+    async function triggerAnalysis() {
+      const ticker = document.getElementById('ticker-input').value.trim().toUpperCase() || 'AAPL';
+      const horizon = document.getElementById('horizon-select').value;
+      const risk_profile = document.getElementById('posture-select').value;
+      const max_debate_rounds = parseInt(document.getElementById('rounds-select').value) || 2;
+
+      showLoading(`Running LangGraph Multi-Agent Pipeline for ${ticker}...`);
+
+      try {
+        const resp = await fetch('/api/analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ticker, horizon, risk_profile, max_debate_rounds })
+        });
+
+        if (!resp.ok) throw new Error(await resp.text());
+        const data = await resp.json();
+        renderAnalysis(data);
+      } catch (err) {
+        alert('Analysis Error: ' + err.message);
+      } finally {
+        hideLoading();
+      }
+    }
+
+    function renderAnalysis(data) {
+      const verdict = data.final_verdict;
+      if (verdict) {
+        const actionBox = document.getElementById('action-val');
+        actionBox.innerText = verdict.action;
+        actionBox.className = 'action-text verdict-' + verdict.action;
+
+        document.getElementById('alloc-val').innerText = verdict.target_allocation_pct + '%';
+        document.getElementById('conf-val').innerText = Math.round(verdict.confidence_score * 100) + '%';
+        document.getElementById('alpha-val').innerText = verdict.ml_direction_prediction || 'NEUTRAL';
+        document.getElementById('posture-val').innerText = verdict.risk_posture;
+        document.getElementById('synthesis-val').innerText = verdict.synthesis_summary;
+      }
+
+      // Render Debate
+      const debateFeed = document.getElementById('debate-feed');
+      debateFeed.innerHTML = '';
+      (data.debate_history || []).forEach(turn => {
+        const isBull = turn.speaker === 'BullAgent';
+        const div = document.createElement('div');
+        div.className = 'turn-bubble ' + (isBull ? 'turn-bull' : 'turn-bear');
+        div.innerHTML = `
+          <div class="turn-header">
+            <div class="speaker-tag ${isBull ? 'speaker-bull' : 'speaker-bear'}">
+              ${isBull ? '🐂' : '🐻'} ${turn.speaker} &bull; Round ${turn.round_number}
+            </div>
+            <div class="conviction-meter">Conviction: ${(turn.conviction_score * 100).toFixed(0)}%</div>
+          </div>
+          <div class="turn-thesis">${turn.thesis_title}</div>
+          <ul class="turn-list">
+            ${(turn.upside_downside_catalysts || []).map(c => `<li>${c}</li>`).join('')}
+            ${(turn.counter_arguments || []).map(c => `<li><em>Rebuttal:</em> ${c}</li>`).join('')}
+          </ul>
+          <div class="citation-chips">
+            ${(turn.evidence_citations || []).map(c => `<span class="citation-chip">${c}</span>`).join('')}
+          </div>
+        `;
+        debateFeed.appendChild(div);
+      });
+
+      // Render Risk
+      const risk = data.risk_metrics;
+      if (risk) {
+        document.getElementById('r-var').innerText = risk.var_95_historical + '%';
+        document.getElementById('r-cvar').innerText = risk.cvar_95 + '%';
+        document.getElementById('r-vol').innerText = risk.annualized_volatility + '%';
+        document.getElementById('r-mdd').innerText = risk.max_drawdown + '%';
+        document.getElementById('r-beta').innerText = risk.beta_against_spy + 'x';
+        document.getElementById('r-corr').innerText = risk.correlation_spy;
+        document.getElementById('r-sharpe').innerText = risk.sharpe_ratio;
+        document.getElementById('r-sortino').innerText = risk.sortino_ratio;
+
+        if (risk.monte_carlo && risk.monte_carlo.simulated_paths) {
+          renderMonteCarloChart(risk.monte_carlo);
+        }
+      }
+
+      // Render Fundamentals
+      const fund = data.fundamentals;
+      if (fund) {
+        const tb = document.getElementById('fund-table-body');
+        tb.innerHTML = '';
+        const metrics = [
+          { name: 'Revenue YoY Growth', m: fund.revenue_growth },
+          { name: 'EBITDA Margin', m: fund.ebitda_margin },
+          { name: 'Debt-to-Equity Ratio', m: fund.debt_to_equity },
+          { name: 'Free Cash Flow', m: fund.free_cash_flow },
+        ];
+        metrics.forEach(row => {
+          const m = row.m;
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td><strong>${row.name}</strong></td>
+            <td class="val-cell">${m.value} ${m.unit === 'percentage' ? '%' : m.unit === 'ratio' ? 'x' : m.unit}</td>
+            <td><span class="citation-chip">${m.citation ? m.citation.chunk_id : 'SEC-EDGAR'}</span></td>
+            <td style="font-size:0.75rem; color:var(--text-muted);">${m.citation ? m.citation.section : '10-K'}</td>
+          `;
+          tb.appendChild(tr);
+        });
+        document.getElementById('fund-commentary').innerText = fund.valuation_commentary || '';
+      }
+
+      // Render Sentiment
+      const sent = data.sentiment;
+      if (sent) {
+        document.getElementById('s-bull').innerText = sent.bullish_percentage + '%';
+        document.getElementById('s-neu').innerText = sent.neutral_percentage + '%';
+        document.getElementById('s-bear').innerText = sent.bearish_percentage + '%';
+
+        const nFeed = document.getElementById('news-feed');
+        nFeed.innerHTML = '';
+        (sent.sample_news || []).forEach(item => {
+          const nDiv = document.createElement('div');
+          nDiv.className = 'news-item';
+          nDiv.innerHTML = `
+            <div class="news-meta">
+              <span>${item.source} &bull; Score: ${item.sentiment_score > 0 ? '+' : ''}${item.sentiment_score.toFixed(2)}</span>
+              <span>Weight: ${(item.time_decay_weight * 100).toFixed(0)}%</span>
+            </div>
+            <div class="news-title">${item.headline}</div>
+          `;
+          nFeed.appendChild(nDiv);
+        });
+      }
+    }
+
+    function renderMonteCarloChart(mc) {
+      const ctx = document.getElementById('mcChart').getContext('2d');
+      if (mcChartInstance) mcChartInstance.destroy();
+
+      const days = mc.projection_days;
+      const labels = Array.from({ length: days + 1 }, (_, i) => `Day ${i}`);
+
+      const datasets = (mc.simulated_paths || []).slice(0, 8).map((path, idx) => ({
+        label: `Path ${idx + 1}`,
+        data: path,
+        borderColor: `rgba(59, 130, 246, ${0.25 + idx * 0.08})`,
+        borderWidth: 1.2,
+        pointRadius: 0,
+        fill: false
+      }));
+
+      // Add Median line
+      datasets.push({
+        label: 'Median Terminal ($' + mc.median_terminal_price + ')',
+        data: Array(days + 1).fill(null).map((_, i) => mc.initial_price + (mc.median_terminal_price - mc.initial_price) * (i / days)),
+        borderColor: '#10b981',
+        borderWidth: 2.5,
+        borderDash: [4, 4],
+        pointRadius: 0,
+        fill: false
+      });
+
+      mcChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: '#64748b', maxTicksLimit: 7 }, grid: { color: 'rgba(255,255,255,0.05)' } },
+            y: { ticks: { color: '#64748b' }, grid: { color: 'rgba(255,255,255,0.05)' } }
+          }
+        }
+      });
+    }
+
+    async function triggerBacktest() {
+      const ticker = document.getElementById('ticker-input').value.trim().toUpperCase() || 'AAPL';
+      showLoading(`Executing VectorBT Historical Simulation for ${ticker}...`);
+
+      try {
+        const resp = await fetch('/api/backtest', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ticker, period: '2y' })
+        });
+        if (!resp.ok) throw new Error(await resp.text());
+        const data = await resp.json();
+        renderBacktest(data);
+      } catch (err) {
+        alert('Backtest Error: ' + err.message);
+      } finally {
+        hideLoading();
+      }
+    }
+
+    function renderBacktest(data) {
+      document.getElementById('backtest-card').style.display = 'flex';
+      document.getElementById('bt-strat-ret').innerText = (data.total_return_pct > 0 ? '+' : '') + data.total_return_pct + '%';
+      document.getElementById('bt-bench-ret').innerText = '+' + data.benchmark_return_pct + '%';
+      document.getElementById('bt-sharpe').innerText = data.sharpe_ratio;
+      document.getElementById('bt-mdd').innerText = data.max_drawdown_pct + '%';
+      document.getElementById('bt-winrate').innerText = data.win_rate_pct + '% (' + data.total_trades + ' trades)';
+
+      // Render Equity Curve Chart
+      const ctx = document.getElementById('btChart').getContext('2d');
+      if (btChartInstance) btChartInstance.destroy();
+
+      const labels = data.equity_curve.map(pt => pt.date);
+      const stratData = data.equity_curve.map(pt => pt.strategy_equity);
+      const benchData = data.equity_curve.map(pt => pt.benchmark_equity);
+
+      btChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'FinAgent Strategy Equity ($)',
+              data: stratData,
+              borderColor: '#10b981',
+              backgroundColor: 'rgba(16, 185, 129, 0.08)',
+              borderWidth: 2,
+              pointRadius: 0,
+              fill: true
+            },
+            {
+              label: 'S&P 500 Benchmark (SPY) ($)',
+              data: benchData,
+              borderColor: '#64748b',
+              borderWidth: 1.5,
+              borderDash: [4, 4],
+              pointRadius: 0,
+              fill: false
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: '#e2e8f0' } } },
+          scales: {
+            x: { ticks: { color: '#64748b', maxTicksLimit: 8 }, grid: { color: 'rgba(255,255,255,0.05)' } },
+            y: { ticks: { color: '#64748b' }, grid: { color: 'rgba(255,255,255,0.05)' } }
+          }
+        }
+      });
+
+      document.getElementById('backtest-card').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // Auto-run on load for immediate display
+    window.addEventListener('DOMContentLoaded', () => {
+      triggerAnalysis();
+    });
+  </script>
+</body>
+</html>

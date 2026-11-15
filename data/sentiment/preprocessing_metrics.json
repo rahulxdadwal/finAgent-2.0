@@ -1,0 +1,115 @@
+{
+  "dataset_name": "Financial News Sentiment Benchmark (Cleaned)",
+  "source": "zeroshot/twitter-financial-news-sentiment (Financial Market News Wire)",
+  "intended_use": "FinAgent 2.0 Market Sentiment Agent & Practical ML Lab Fine-Tuning",
+  "sample_counts": {
+    "raw_total": 11931,
+    "cleaned_total": 11638,
+    "dropped_duplicates": 166,
+    "dropped_short_or_corrupt": 127,
+    "train_count": 8146,
+    "val_count": 1746,
+    "test_count": 1746
+  },
+  "token_length_statistics": {
+    "raw": {
+      "mean_words": 12.21,
+      "median_words": 12.0,
+      "p95_words": 21.0,
+      "max_words": 33,
+      "vocabulary_size": 32803
+    },
+    "cleaned": {
+      "mean_words": 11.79,
+      "median_words": 11.0,
+      "p95_words": 20.0,
+      "max_words": 33,
+      "vocabulary_size": 25846
+    }
+  },
+  "class_distributions": {
+    "overall": {
+      "Neutral": {
+        "count": 7515,
+        "percentage": 64.57
+      },
+      "Bullish": {
+        "count": 2363,
+        "percentage": 20.3
+      },
+      "Bearish": {
+        "count": 1760,
+        "percentage": 15.12
+      }
+    },
+    "train": {
+      "Neutral": {
+        "count": 5260,
+        "percentage": 64.57
+      },
+      "Bullish": {
+        "count": 1654,
+        "percentage": 20.3
+      },
+      "Bearish": {
+        "count": 1232,
+        "percentage": 15.12
+      }
+    },
+    "val": {
+      "Neutral": {
+        "count": 1128,
+        "percentage": 64.6
+      },
+      "Bullish": {
+        "count": 354,
+        "percentage": 20.27
+      },
+      "Bearish": {
+        "count": 264,
+        "percentage": 15.12
+      }
+    },
+    "test": {
+      "Neutral": {
+        "count": 1127,
+        "percentage": 64.55
+      },
+      "Bullish": {
+        "count": 355,
+        "percentage": 20.33
+      },
+      "Bearish": {
+        "count": 264,
+        "percentage": 15.12
+      }
+    }
+  },
+  "sample_comparisons": [
+    {
+      "raw": "$BYND - JPMorgan reels in expectations on Beyond Meat https://t.co/bd0xbFGjkT",
+      "cleaned": "BYND - JPMorgan reels in expectations on Beyond Meat",
+      "label": "Bearish"
+    },
+    {
+      "raw": "$CCL $RCL - Nomura points to bookings weakness at Carnival and Royal Caribbean https://t.co/yGjpT2ReD3",
+      "cleaned": "CCL RCL - Nomura points to bookings weakness at Carnival and Royal Caribbean",
+      "label": "Bearish"
+    },
+    {
+      "raw": "$FTI - TechnipFMC downgraded at Berenberg but called Top Pick at Deutsche Bank https://t.co/XKcPDilIuU",
+      "cleaned": "FTI - TechnipFMC downgraded at Berenberg but called Top Pick at Deutsche Bank",
+      "label": "Bearish"
+    },
+    {
+      "raw": "$I - Intelsat cut to Market Perform at Raymond James https://t.co/YsvsMSQRIb",
+      "cleaned": "I - Intelsat cut to Market Perform at Raymond James",
+      "label": "Bearish"
+    },
+    {
+      "raw": "$VCLT $SPLB $IGLB - Guggenheim's Minerd sees more gloom ahead in stocks https://t.co/NKYQgy2o3J",
+      "cleaned": "VCLT SPLB IGLB - Guggenheim's Minerd sees more gloom ahead in stocks",
+      "label": "Bearish"
+    }
+  ]
+}
