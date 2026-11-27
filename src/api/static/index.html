@@ -5,589 +5,1686 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>FinAgent 2.0 | Multi-Agent Financial Intelligence</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     :root {
-      --bg-dark: #0a0d14;
-      --bg-card: #121824;
-      --bg-surface: #1a2233;
-      --border-color: #243049;
-      --primary: #3b82f6;
-      --primary-hover: #2563eb;
-      --bull-green: #10b981;
-      --bull-bg: rgba(16, 185, 129, 0.12);
-      --bear-red: #ef4444;
-      --bear-bg: rgba(239, 68, 68, 0.12);
-      --gold-accent: #f59e0b;
-      --text-main: #f3f4f6;
-      --text-muted: #94a3b8;
-      --font-sans: 'Plus Jakarta Sans', -apple-system, sans-serif;
-      --font-mono: 'JetBrains Mono', monospace;
+      /* Editorial Warm Parchment & Forest Console Palette */
+      --bg-canvas: #f4efe6;
+      --bg-partition: #eae2d3;
+      --bg-header: rgba(244, 239, 230, 0.94);
+      --bg-card: #ffffff;
+      --bg-card-head: #faf7f1;
+      --bg-subtle: #f7f3eb;
+      --bg-input: #f9f7f2;
+      --border-hairline: #dfd6c7;
+      --border-strong: #c8bca8;
+
+      --ink-primary: #181a1b;
+      --ink-secondary: #57534e;
+      --ink-muted: #78716c;
+
+      /* Signature Accents from Reference Console */
+      --accent-green: #2a6b4f;
+      --accent-green-hover: #21553f;
+      --accent-green-soft: #eaf3ee;
+      --accent-green-border: #bfd9cb;
+
+      --accent-kicker: #b43e2b;
+      --accent-red: #b83b2b;
+      --accent-red-soft: #fbece9;
+      --accent-red-border: #efc7c0;
+
+      --accent-amber: #b07318;
+      --accent-amber-soft: #fcf4e3;
+      --accent-amber-border: #ebd7ab;
+
+      --accent-indigo: #264d7a;
+      --accent-indigo-soft: #ebf1f8;
+      --accent-indigo-border: #c1d2e6;
+
+      --accent-teal: #1b6970;
+      --accent-teal-soft: #e8f4f5;
+      --accent-teal-border: #b8dce0;
+
+      --accent-plum: #6d3a68;
+      --accent-plum-soft: #f6eef5;
+      --accent-plum-border: #dfc6dd;
+
+      --accent-slate: #475569;
+
+      --shadow-card: 0 1px 2px rgba(24, 26, 27, 0.05), 0 8px 24px rgba(24, 26, 27, 0.04);
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
     body {
-      background-color: var(--bg-dark);
-      color: var(--text-main);
+      background-color: var(--bg-canvas);
+      color: var(--ink-primary);
       font-family: var(--font-sans);
       min-height: 100vh;
       display: flex;
       flex-direction: column;
+      -webkit-font-smoothing: antialiased;
     }
 
+    /* Institutional Multi-Accent Top Ribbon */
+    .top-ribbon {
+      height: 4px;
+      width: 100%;
+      background: linear-gradient(90deg, #2a6b4f 0%, #1b6970 28%, #264d7a 56%, #b07318 80%, #b43e2b 100%);
+      position: sticky;
+      top: 0;
+      z-index: 60;
+    }
+
+    /* Top Bar */
     header {
-      background: rgba(18, 24, 36, 0.85);
+      background: var(--bg-header);
       backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--border-color);
-      padding: 1rem 2rem;
+      border-bottom: 1.5px solid var(--border-hairline);
+      position: sticky;
+      top: 4px;
+      z-index: 50;
+      box-shadow: 0 2px 10px rgba(24, 26, 27, 0.03);
+    }
+
+    .header-inner {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 0.7rem 2rem;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      position: sticky;
-      top: 0;
-      z-index: 50;
+      gap: 1.25rem;
+      flex-wrap: wrap;
     }
 
     .brand {
       display: flex;
       align-items: center;
-      gap: 0.75rem;
+      gap: 0.7rem;
+      cursor: pointer;
+      text-decoration: none;
     }
 
     .brand-logo {
-      width: 32px;
-      height: 32px;
-      background: linear-gradient(135deg, #3b82f6, #10b981);
-      border-radius: 8px;
+      width: 34px;
+      height: 34px;
+      background: linear-gradient(135deg, var(--accent-green), #1b6970);
+      border-radius: 9px;
       display: flex;
       align-items: center;
       justify-content: center;
       font-weight: 800;
-      font-size: 1.1rem;
-      color: #fff;
+      font-size: 0.9rem;
+      color: #ffffff;
+      letter-spacing: -0.02em;
+      box-shadow: 0 2px 6px rgba(42, 107, 79, 0.25);
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
     }
 
     .brand-title {
-      font-size: 1.25rem;
-      font-weight: 700;
+      font-size: 1.02rem;
+      font-weight: 800;
       letter-spacing: -0.02em;
+      color: var(--ink-primary);
     }
 
-    .brand-tag {
-      font-size: 0.75rem;
-      background: #1e293b;
-      color: #38bdf8;
-      padding: 0.2rem 0.5rem;
-      border-radius: 4px;
-      border: 1px solid #334155;
+    .brand-sub {
+      font-size: 0.68rem;
       font-family: var(--font-mono);
+      color: var(--ink-muted);
+      font-weight: 500;
+    }
+
+    .nav-ticker-pill {
+      font-size: 0.72rem;
+      background: var(--accent-indigo-soft);
+      color: var(--accent-indigo);
+      padding: 0.22rem 0.55rem;
+      border-radius: 6px;
+      border: 1px solid var(--accent-indigo-border);
+      font-family: var(--font-mono);
+      font-weight: 700;
     }
 
     .header-status {
       display: flex;
       align-items: center;
-      gap: 1.5rem;
-      font-size: 0.85rem;
+      gap: 1rem;
+      font-size: 0.8rem;
     }
 
     .status-pill {
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      gap: 0.4rem;
-      color: var(--bull-green);
+      gap: 0.45rem;
+      background: var(--accent-green-soft);
+      border: 1px solid var(--accent-green-border);
+      color: var(--accent-green);
+      padding: 0.28rem 0.7rem;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.75rem;
     }
 
     .status-dot {
-      width: 8px;
-      height: 8px;
-      background-color: var(--bull-green);
+      width: 7px;
+      height: 7px;
+      background-color: var(--accent-green);
       border-radius: 50%;
-      box-shadow: 0 0 8px var(--bull-green);
     }
 
+    #loading-indicator {
+      display: none;
+      align-items: center;
+      gap: 0.55rem;
+      font-size: 0.78rem;
+      color: var(--accent-green);
+      font-family: var(--font-mono);
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      padding: 0.3rem 0.75rem;
+      border-radius: 999px;
+    }
+
+    .spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid var(--accent-green-border);
+      border-top-color: var(--accent-green);
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Main Container */
     main {
       flex: 1;
-      padding: 2rem;
-      max-width: 1440px;
+      padding: 1.5rem 2rem 3.5rem;
+      max-width: 1260px;
       margin: 0 auto;
       width: 100%;
       display: flex;
       flex-direction: column;
-      gap: 1.5rem;
+      gap: 2rem;
     }
 
-    /* Control Panel */
-    .control-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border-color);
-      border-radius: 12px;
-      padding: 1.25rem 1.75rem;
+    /* Segmented Executive Page Nav */
+    .primary-nav {
       display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      background: var(--bg-partition);
+      border: 1px solid var(--border-strong);
+      padding: 0.28rem;
+      border-radius: 12px;
+    }
+
+    .nav-tab {
+      border: 1px solid transparent;
+      background: transparent;
+      font-family: var(--font-sans);
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      padding: 0.44rem 0.9rem;
+      border-radius: 9px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .nav-tab:hover {
+      color: var(--ink-primary);
+      background: rgba(255, 255, 255, 0.55);
+    }
+
+    .nav-tab.active {
+      background: var(--bg-card);
+      color: var(--accent-green);
+      border-color: var(--border-hairline);
+      box-shadow: 0 1px 3px rgba(24, 26, 27, 0.08);
+      font-weight: 700;
+    }
+
+    .nav-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+      opacity: 0.55;
+    }
+
+    .nav-tab.active .nav-dot {
+      opacity: 1;
+    }
+
+    /* Multi-Page Views */
+    .page-view {
+      display: none;
+      flex-direction: column;
+      gap: 1.5rem;
+      animation: fadeSlide 0.18s ease-out;
+    }
+
+    .page-view.active {
+      display: flex;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .page-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
       flex-wrap: wrap;
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-strong);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 0.45rem 0.85rem;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .back-btn:hover {
+      border-color: var(--accent-green);
+      color: var(--accent-green);
+      background: var(--accent-green-soft);
+    }
+
+    /* Minimal Home Portal Strip (Click-through cards to dedicated pages) */
+    .portal-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.9rem;
+    }
+
+    .portal-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-hairline);
+      border-radius: 12px;
+      padding: 0.95rem 1.05rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.5rem;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.16s ease;
+      box-shadow: var(--shadow-card);
+    }
+
+    .portal-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent-green);
+      box-shadow: 0 6px 18px rgba(42, 107, 79, 0.10);
+    }
+
+    .portal-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+    }
+
+    .portal-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--ink-primary);
+    }
+
+    .portal-meta {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--ink-muted);
+    }
+
+    .portal-cta {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--accent-green);
+      font-family: var(--font-mono);
+    }
+
+    /* Architecture Page Pipeline Flow */
+    .arch-hero {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-hairline);
+      border-top: 4px solid var(--accent-green);
+      border-radius: 14px;
+      padding: 1.75rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1.5rem;
+      box-shadow: var(--shadow-card);
+    }
+
+    .arch-flow-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.9rem;
+    }
+
+    .arch-stage {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-hairline);
+      border-radius: 12px;
+      padding: 1.1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    .arch-step-num {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--accent-kicker);
+    }
+
+    /* Highlighted Partition Bands */
+    .partition-band {
+      background: var(--bg-partition);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 18px;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.1rem;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+      scroll-margin-top: 76px;
+    }
+
+    .partition-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.15rem 0.25rem 0.75rem;
+      border-bottom: 1.5px solid var(--border-strong);
+      flex-wrap: wrap;
+    }
+
+    .partition-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .partition-num {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: var(--accent-kicker);
+      color: #ffffff;
+      padding: 0.2rem 0.5rem;
+      border-radius: 6px;
+      letter-spacing: 0.04em;
+    }
+
+    .partition-num-green { background: var(--accent-green); }
+    .partition-num-indigo { background: var(--accent-indigo); }
+    .partition-num-teal { background: var(--accent-teal); }
+    .partition-num-plum { background: var(--accent-plum); }
+
+    .partition-label {
+      font-size: 0.85rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--ink-primary);
+    }
+
+    .partition-meta {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid var(--border-strong);
+      padding: 0.2rem 0.65rem;
+      border-radius: 999px;
+    }
+
+    /* Overview 3-Card Strip (Matches Reference Top Cards) */
+    .overview-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+    }
+
+    .card-accent-indigo { border-top: 3.5px solid var(--accent-indigo); }
+    .card-accent-teal { border-top: 3.5px solid var(--accent-teal); }
+    .card-accent-plum { border-top: 3.5px solid var(--accent-plum); }
+
+    .overview-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-hairline);
+      border-top: 3.5px solid var(--accent-teal);
+      border-radius: 12px;
+      padding: 1.15rem 1.25rem;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .overview-card:nth-child(2) {
+      border-top-color: var(--accent-indigo);
+    }
+
+    .overview-card:nth-child(3) {
+      border-top-color: var(--accent-green);
+    }
+
+    .pillar-tag {
+      display: inline-flex;
+      align-self: flex-start;
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      padding: 0.18rem 0.5rem;
+      border-radius: 5px;
+    }
+
+    .tag-teal { background: var(--accent-teal-soft); color: var(--accent-teal); border: 1px solid var(--accent-teal-border); }
+    .tag-indigo { background: var(--accent-indigo-soft); color: var(--accent-indigo); border: 1px solid var(--accent-indigo-border); }
+    .tag-green { background: var(--accent-green-soft); color: var(--accent-green); border: 1px solid var(--accent-green-border); }
+    .tag-amber { background: var(--accent-amber-soft); color: var(--accent-amber); border: 1px solid var(--accent-amber-border); }
+    .tag-red { background: var(--accent-red-soft); color: var(--accent-red); border: 1px solid var(--accent-red-border); }
+    .tag-plum { background: var(--accent-plum-soft); color: var(--accent-plum); border: 1px solid var(--accent-plum-border); }
+
+    .eyebrow-muted {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+    }
+
+    .overview-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--ink-primary);
+      letter-spacing: -0.01em;
+    }
+
+    .overview-desc {
+      font-size: 0.8rem;
+      line-height: 1.45;
+      color: var(--ink-secondary);
+    }
+
+    /* Error Banner */
+    .error-banner {
+      display: none;
       align-items: center;
       justify-content: space-between;
-      gap: 1.25rem;
+      gap: 1rem;
+      background: var(--accent-red-soft);
+      border: 1px solid var(--accent-red-border);
+      color: var(--accent-red);
+      padding: 0.85rem 1.15rem;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 500;
     }
 
-    .controls-group {
+    .error-close {
+      background: none;
+      border: none;
+      color: var(--accent-red);
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 1rem;
+      line-height: 1;
+    }
+
+    /* Workspace Heading */
+    .workspace-header {
       display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
       flex-wrap: wrap;
+      gap: 1rem;
+      margin-top: 0.25rem;
+    }
+
+    .eyebrow-accent {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--accent-kicker);
+      margin-bottom: 0.35rem;
+    }
+
+    .workspace-title {
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--ink-primary);
+      line-height: 1.15;
+    }
+
+    .workspace-subtitle {
+      font-size: 0.88rem;
+      color: var(--ink-secondary);
+      margin-top: 0.3rem;
+    }
+
+    .ticker-presets {
+      display: flex;
       align-items: center;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+    }
+
+    .preset-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-right: 0.2rem;
+    }
+
+    .preset-chip {
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      color: var(--ink-secondary);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.32rem 0.65rem;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .preset-chip:hover {
+      border-color: var(--accent-green);
+      color: var(--accent-green);
+      background: var(--accent-green-soft);
+    }
+
+    .preset-chip.active {
+      background: var(--accent-green);
+      border-color: var(--accent-green);
+      color: #ffffff;
+    }
+
+    /* Two-Column Primary Console (Matches Screenshot Workspace Split) */
+    .console-grid {
+      display: grid;
+      grid-template-columns: 380px 1fr;
       gap: 1.25rem;
+      align-items: stretch;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-hairline);
+      border-radius: 14px;
+      padding: 1.45rem;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 1.15rem;
+    }
+
+    .card-accent-green { border-top: 3.5px solid var(--accent-green); }
+    .card-accent-red { border-top: 3.5px solid var(--accent-kicker); }
+    .card-accent-amber { border-top: 3.5px solid var(--accent-amber); }
+    .card-accent-slate { border-top: 3.5px solid var(--accent-slate); }
+
+    .control-divider {
+      border: 0;
+      border-top: 1.5px dashed var(--border-hairline);
+      margin: 0.2rem 0;
+    }
+
+    /* Left Console Controls */
+    .control-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
     }
 
     .input-field {
       display: flex;
       flex-direction: column;
-      gap: 0.35rem;
+      gap: 0.4rem;
+    }
+
+    .input-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.85rem;
     }
 
     .input-field label {
-      font-size: 0.75rem;
+      font-size: 0.82rem;
       font-weight: 600;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
+      color: var(--ink-primary);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
     }
 
-    .input-field input, .input-field select {
-      background: var(--bg-surface);
-      border: 1px solid var(--border-color);
-      color: var(--text-main);
-      padding: 0.6rem 0.9rem;
+    .label-hint {
+      font-size: 0.74rem;
+      font-weight: 500;
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+    }
+
+    .input-field input[type="text"],
+    .input-field select {
+      background: var(--bg-input);
+      border: 1px solid var(--border-hairline);
+      color: var(--ink-primary);
+      padding: 0.65rem 0.85rem;
       border-radius: 8px;
       font-family: var(--font-sans);
-      font-size: 0.95rem;
+      font-size: 0.9rem;
+      font-weight: 500;
       outline: none;
-      transition: border-color 0.15s;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      width: 100%;
     }
 
-    .input-field input:focus, .input-field select:focus {
-      border-color: var(--primary);
+    .input-field input[type="text"] {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .input-field input:focus,
+    .input-field select:focus {
+      border-color: var(--accent-green);
+      box-shadow: 0 0 0 3px rgba(42, 107, 79, 0.12);
+      background: #ffffff;
+    }
+
+    /* Range Slider Matching Screenshot */
+    .slider-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      padding: 0.25rem 0;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: #e5dfd3;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+      cursor: pointer;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+      cursor: pointer;
+    }
+
+    .btn-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      margin-top: 0.35rem;
     }
 
     .btn {
-      padding: 0.65rem 1.4rem;
-      border-radius: 8px;
+      padding: 0.75rem 1.15rem;
+      border-radius: 9px;
       font-weight: 600;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 0.5rem;
-      border: none;
-      transition: all 0.2s;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+      font-family: var(--font-sans);
+      width: 100%;
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
     }
 
     .btn-primary {
-      background: var(--primary);
-      color: white;
+      background: var(--accent-green);
+      color: #ffffff;
     }
 
-    .btn-primary:hover {
-      background: var(--primary-hover);
-      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-green-hover);
+      box-shadow: 0 4px 12px rgba(42, 107, 79, 0.22);
     }
 
     .btn-secondary {
-      background: var(--bg-surface);
-      color: var(--text-main);
-      border: 1px solid var(--border-color);
+      background: var(--bg-subtle);
+      color: var(--ink-primary);
+      border-color: var(--border-strong);
     }
 
-    .btn-secondary:hover {
-      background: #252f44;
+    .btn-secondary:hover:not(:disabled) {
+      background: #efeae0;
+      border-color: var(--ink-muted);
     }
 
-    /* Executive Verdict Card */
-    .verdict-banner {
-      background: linear-gradient(135deg, rgba(26, 34, 51, 0.95), rgba(18, 24, 36, 0.95));
-      border: 1px solid var(--border-color);
-      border-radius: 12px;
-      padding: 1.75rem;
-      display: grid;
-      grid-template-columns: 280px 1fr;
-      gap: 2rem;
-      position: relative;
-      overflow: hidden;
-    }
-
-    .action-badge {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 1.5rem;
-      border-radius: 10px;
-      text-align: center;
-      background: var(--bg-surface);
-      border: 1px solid var(--border-color);
-    }
-
-    .action-text {
-      font-size: 2.2rem;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      margin-bottom: 0.25rem;
-    }
-
-    .action-sub {
-      font-size: 0.8rem;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-    }
-
-    .verdict-STRONG_BUY { color: #10b981; border-color: #10b981; }
-    .verdict-BUY { color: #34d399; border-color: #34d399; }
-    .verdict-HOLD { color: #f59e0b; border-color: #f59e0b; }
-    .verdict-SELL { color: #f87171; border-color: #f87171; }
-    .verdict-STRONG_SELL { color: #ef4444; border-color: #ef4444; }
-
-    .verdict-details {
-      display: flex;
-      flex-direction: column;
+    /* Right Panel: Executive Verdict Card (Matches Screenshot Right Card) */
+    .verdict-card {
       justify-content: space-between;
+    }
+
+    .verdict-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
       gap: 1rem;
+    }
+
+    .action-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.32rem 0.8rem;
+      border-radius: 6px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      font-family: var(--font-mono);
+    }
+
+    .verdict-STRONG_BUY,
+    .verdict-BUY {
+      background: var(--accent-green);
+      color: #ffffff;
+    }
+
+    .verdict-HOLD {
+      background: var(--accent-amber-soft);
+      color: var(--accent-amber);
+      border: 1px solid var(--accent-amber-border);
+    }
+
+    .verdict-SELL,
+    .verdict-STRONG_SELL {
+      background: var(--accent-red);
+      color: #ffffff;
+    }
+
+    .model-tag {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      letter-spacing: 0.03em;
+    }
+
+    .hero-metric-block {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1.25rem;
+      padding: 0.5rem 0;
+    }
+
+    .hero-number-group {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .hero-number {
+      font-size: 3.4rem;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.04em;
+      color: var(--ink-primary);
+    }
+
+    .hero-sublabel {
+      font-size: 0.88rem;
+      color: var(--ink-secondary);
+      font-weight: 500;
+      margin-top: 0.35rem;
+    }
+
+    /* Spectrum Bar Matching Screenshot */
+    .spectrum-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    .spectrum-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+    }
+
+    .spectrum-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: #ece7dc;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .spectrum-fill {
+      height: 100%;
+      width: 64%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #2a6b4f 0%, #c4962c 55%, #b83b2b 100%);
+      transition: width 0.4s ease;
     }
 
     .kpi-row {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 1rem;
+      gap: 0.75rem;
     }
 
     .kpi-card {
-      background: var(--bg-surface);
-      border: 1px solid var(--border-color);
-      border-radius: 8px;
-      padding: 0.75rem 1rem;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      border-radius: 10px;
+      padding: 0.7rem 0.85rem;
     }
 
-    .kpi-label {
-      font-size: 0.72rem;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      font-weight: 600;
-      margin-bottom: 0.2rem;
+    .kpi-indigo { background: var(--accent-indigo-soft); border-color: var(--accent-indigo-border); }
+    .kpi-teal { background: var(--accent-teal-soft); border-color: var(--accent-teal-border); }
+    .kpi-amber { background: var(--accent-amber-soft); border-color: var(--accent-amber-border); }
+    .kpi-green { background: var(--accent-green-soft); border-color: var(--accent-green-border); }
+    .kpi-red { background: var(--accent-red-soft); border-color: var(--accent-red-border); }
+    .kpi-plum { background: var(--accent-plum-soft); border-color: var(--accent-plum-border); }
+
+    .brief-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
     }
 
-    .kpi-val {
-      font-size: 1.25rem;
+    .brief-box {
+      border-radius: 10px;
+      padding: 0.75rem 0.9rem;
+      border: 1px solid;
+      font-size: 0.8rem;
+      line-height: 1.48;
+      color: var(--ink-secondary);
+    }
+
+    .brief-bull {
+      background: var(--accent-green-soft);
+      border-color: var(--accent-green-border);
+    }
+
+    .brief-bear {
+      background: var(--accent-red-soft);
+      border-color: var(--accent-red-border);
+    }
+
+    .brief-title {
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
       font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 0.3rem;
+    }
+
+    .rebuttal-note {
+      background: rgba(255, 255, 255, 0.78);
+      border-left: 2.5px solid var(--border-strong);
+      padding: 0.35rem 0.55rem;
+      border-radius: 0 6px 6px 0;
+      margin-top: 0.15rem;
+      list-style: none;
+    }
+
+    .decay-bar-track {
+      width: 54px;
+      height: 5px;
+      background: #e5dfd3;
+      border-radius: 999px;
+      overflow: hidden;
+      display: inline-block;
+      vertical-align: middle;
+      margin-left: 0.35rem;
+    }
+
+    .decay-bar-fill {
+      height: 100%;
+      background: var(--accent-plum);
+      border-radius: 999px;
+    }
+
+    .site-footer {
+      max-width: 1260px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 0 2rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      font-size: 0.76rem;
+      color: var(--ink-muted);
       font-family: var(--font-mono);
     }
 
-    .synthesis-text {
-      font-size: 0.92rem;
-      line-height: 1.5;
-      color: #cbd5e1;
+    .kpi-label {
+      font-size: 0.68rem;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-weight: 700;
+      margin-bottom: 0.22rem;
     }
 
-    /* Grid Sections */
-    .dashboard-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 1.5rem;
+    .kpi-val {
+      font-size: 1.05rem;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      color: var(--ink-primary);
     }
 
-    .card {
-      background: var(--bg-card);
-      border: 1px solid var(--border-color);
-      border-radius: 12px;
-      padding: 1.5rem;
+    .synthesis-box {
+      background: var(--bg-subtle);
+      border-left: 3px solid var(--accent-green);
+      border-radius: 0 8px 8px 0;
+      padding: 0.85rem 1rem;
+      font-size: 0.87rem;
+      line-height: 1.55;
+      color: var(--ink-secondary);
+    }
+
+    .risk-watch-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    .risk-pill {
+      font-size: 0.74rem;
+      color: var(--ink-secondary);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      padding: 0.25rem 0.6rem;
+      border-radius: 6px;
+    }
+
+    /* Section Header inside Analytics Cards */
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg-card-head);
+      border: 1px solid var(--border-hairline);
+      border-radius: 10px;
+      padding: 0.7rem 0.95rem;
+      gap: 0.75rem;
+    }
+
+    .metrics-table.risk-split td:nth-child(3),
+    .metrics-table.risk-split th:nth-child(3) {
+      border-left: 1.5px solid var(--border-strong);
+      padding-left: 0.9rem;
+    }
+
+    .card-title-group {
       display: flex;
       flex-direction: column;
-      gap: 1rem;
+      gap: 0.15rem;
     }
 
     .card-title {
-      font-size: 1.05rem;
+      font-size: 1.02rem;
       font-weight: 700;
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      color: #f8fafc;
-      border-bottom: 1px solid var(--border-color);
-      padding-bottom: 0.75rem;
+      color: var(--ink-primary);
+      letter-spacing: -0.01em;
     }
 
-    /* Debate Section */
+    .card-badge {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      padding: 0.2rem 0.55rem;
+      border-radius: 6px;
+    }
+
+    /* Analytical 2-Column Grids */
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.25rem;
+    }
+
+    /* Debate Feed */
     .debate-feed {
       display: flex;
       flex-direction: column;
-      gap: 1rem;
+      gap: 0.9rem;
       max-height: 520px;
       overflow-y: auto;
-      padding-right: 0.5rem;
+      padding-right: 0.25rem;
     }
 
     .turn-bubble {
       border-radius: 10px;
-      padding: 1rem 1.25rem;
+      padding: 0.95rem 1.1rem;
       border: 1px solid;
     }
 
     .turn-bull {
-      background: var(--bull-bg);
-      border-color: rgba(16, 185, 129, 0.3);
+      background: var(--accent-green-soft);
+      border-color: var(--accent-green-border);
+      border-left: 4px solid var(--accent-green);
     }
 
     .turn-bear {
-      background: var(--bear-bg);
-      border-color: rgba(239, 68, 68, 0.3);
+      background: var(--accent-red-soft);
+      border-color: var(--accent-red-border);
+      border-left: 4px solid var(--accent-red);
     }
 
     .turn-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 0.5rem;
+      margin-bottom: 0.45rem;
+      gap: 0.5rem;
     }
 
     .speaker-tag {
       font-weight: 700;
-      font-size: 0.85rem;
-      display: flex;
-      align-items: center;
-      gap: 0.4rem;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      font-family: var(--font-mono);
     }
 
-    .speaker-bull { color: var(--bull-green); }
-    .speaker-bear { color: var(--bear-red); }
+    .speaker-bull { color: var(--accent-green); }
+    .speaker-bear { color: var(--accent-red); }
 
     .conviction-meter {
-      font-size: 0.75rem;
+      font-size: 0.72rem;
       font-family: var(--font-mono);
-      padding: 0.2rem 0.5rem;
-      border-radius: 4px;
-      background: rgba(0, 0, 0, 0.3);
+      font-weight: 600;
+      padding: 0.18rem 0.5rem;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 1px solid var(--border-hairline);
+      color: var(--ink-primary);
     }
 
     .turn-thesis {
-      font-weight: 600;
-      font-size: 0.95rem;
-      margin-bottom: 0.5rem;
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: var(--ink-primary);
+      margin-bottom: 0.45rem;
     }
 
     .turn-list {
       list-style-type: disc;
-      padding-left: 1.2rem;
-      font-size: 0.85rem;
-      color: #cbd5e1;
+      padding-left: 1.15rem;
+      font-size: 0.82rem;
+      line-height: 1.48;
+      color: var(--ink-secondary);
       display: flex;
       flex-direction: column;
-      gap: 0.35rem;
+      gap: 0.3rem;
     }
 
     .citation-chips {
       margin-top: 0.6rem;
       display: flex;
       flex-wrap: wrap;
-      gap: 0.4rem;
+      gap: 0.35rem;
     }
 
     .citation-chip {
-      background: rgba(0,0,0,0.4);
-      border: 1px solid rgba(255,255,255,0.1);
+      background: #ffffff;
+      border: 1px solid var(--border-hairline);
       font-family: var(--font-mono);
-      font-size: 0.7rem;
-      padding: 0.15rem 0.4rem;
-      border-radius: 4px;
-      color: #93c5fd;
+      font-size: 0.68rem;
+      font-weight: 600;
+      padding: 0.16rem 0.45rem;
+      border-radius: 5px;
+      color: var(--accent-green);
     }
 
-    /* Risk Metrics Grid */
+    /* Tables */
     .metrics-table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.85rem;
+      font-size: 0.83rem;
     }
 
-    .metrics-table td, .metrics-table th {
-      padding: 0.6rem 0.75rem;
-      border-bottom: 1px solid rgba(255,255,255,0.06);
+    .metrics-table td,
+    .metrics-table th {
+      padding: 0.6rem 0.65rem;
+      border-bottom: 1px solid var(--border-hairline);
     }
 
     .metrics-table th {
       text-align: left;
-      color: var(--text-muted);
-      font-size: 0.72rem;
+      color: var(--ink-muted);
+      font-size: 0.69rem;
+      font-weight: 700;
       text-transform: uppercase;
+      letter-spacing: 0.06em;
+      background: var(--bg-subtle);
+    }
+
+    .metrics-table tr:last-child td {
+      border-bottom: none;
     }
 
     .val-cell {
       font-family: var(--font-mono);
-      font-weight: 600;
+      font-weight: 700;
       text-align: right;
+      color: var(--ink-primary);
     }
 
-    /* News Items */
+    .mc-band-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.65rem;
+    }
+
+    /* News Feed */
     .news-item {
       display: flex;
       flex-direction: column;
-      gap: 0.25rem;
-      padding: 0.6rem 0;
-      border-bottom: 1px solid rgba(255,255,255,0.05);
+      gap: 0.3rem;
+      padding: 0.7rem 0.25rem;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .news-item:last-child {
+      border-bottom: none;
     }
 
     .news-meta {
       display: flex;
       justify-content: space-between;
+      align-items: center;
       font-size: 0.72rem;
-      color: var(--text-muted);
+      font-family: var(--font-mono);
+      color: var(--ink-muted);
     }
+
+    .news-score-pos { color: var(--accent-green); font-weight: 700; }
+    .news-score-neg { color: var(--accent-red); font-weight: 700; }
+    .news-score-neu { color: var(--ink-secondary); font-weight: 600; }
 
     .news-title {
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       font-weight: 500;
-      color: #e2e8f0;
+      line-height: 1.4;
+      color: var(--ink-primary);
     }
 
-    /* Loader */
-    #loading-indicator {
-      display: none;
-      align-items: center;
-      gap: 0.6rem;
-      font-size: 0.85rem;
-      color: var(--primary);
+    /* Pipeline Status Trace */
+    .trace-toggle {
+      font-size: 0.76rem;
+      color: var(--ink-muted);
+      cursor: pointer;
+      user-select: none;
       font-family: var(--font-mono);
     }
 
-    .spinner {
-      width: 16px;
-      height: 16px;
-      border: 2px solid rgba(59, 130, 246, 0.2);
-      border-top-color: var(--primary);
-      border-radius: 50%;
-      animation: spin 0.8s linear infinite;
+    .trace-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--ink-secondary);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      border-radius: 8px;
+      padding: 0.75rem 0.9rem;
+      max-height: 160px;
+      overflow-y: auto;
     }
 
-    @keyframes spin {
-      to { transform: rotate(360deg); }
+    /* Responsive */
+    @media (max-width: 980px) {
+      .header-inner { padding: 0.7rem 1rem; }
+      .primary-nav { order: 3; width: 100%; overflow-x: auto; }
+      .overview-strip { grid-template-columns: 1fr; }
+      .portal-grid { grid-template-columns: repeat(2, 1fr); }
+      .arch-flow-grid { grid-template-columns: repeat(2, 1fr); }
+      .console-grid { grid-template-columns: 1fr; }
+      .dashboard-grid { grid-template-columns: 1fr; }
+      .brief-grid { grid-template-columns: 1fr; }
+      .kpi-row { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 600px) {
+      main { padding: 1.25rem 1rem 2rem; }
+      .portal-grid { grid-template-columns: 1fr; }
+      .arch-flow-grid { grid-template-columns: 1fr; }
+      .workspace-title { font-size: 1.55rem; }
+      .hero-number { font-size: 2.6rem; }
     }
   </style>
 </head>
 <body>
+  <div class="top-ribbon"></div>
 
   <header>
-    <div class="brand">
-      <div class="brand-logo">FA</div>
-      <div class="brand-title">FinAgent 2.0</div>
-      <span class="brand-tag">Multi-Agent Engine</span>
-    </div>
-    <div class="header-status">
-      <div class="status-pill">
-        <div class="status-dot"></div>
-        <span>LangGraph Orchestrator Ready</span>
-      </div>
-      <div id="loading-indicator">
-        <div class="spinner"></div>
-        <span id="loading-text">Processing Multi-Agent Analysis...</span>
+    <div class="header-inner">
+      <a class="brand" href="#console" onclick="event.preventDefault(); navigateTo('console');">
+        <div class="brand-logo">FA</div>
+        <div class="brand-text">
+          <span class="brand-title">FinAgent 2.0</span>
+          <span class="brand-sub">Multi-Agent Research</span>
+        </div>
+        <span class="nav-ticker-pill" id="nav-active-ticker">AAPL</span>
+      </a>
+
+      <nav class="primary-nav" aria-label="Primary workspace navigation">
+        <button class="nav-tab active" data-page="console" onclick="navigateTo('console')">
+          <span class="nav-dot" style="color: var(--accent-green);"></span>
+          <span>Console</span>
+        </button>
+        <button class="nav-tab" data-page="debate-risk" onclick="navigateTo('debate-risk')">
+          <span class="nav-dot" style="color: var(--accent-indigo);"></span>
+          <span>Debate &amp; Risk</span>
+        </button>
+        <button class="nav-tab" data-page="filings-nlp" onclick="navigateTo('filings-nlp')">
+          <span class="nav-dot" style="color: var(--accent-teal);"></span>
+          <span>Filings &amp; NLP</span>
+        </button>
+        <button class="nav-tab" data-page="validation" onclick="navigateTo('validation')">
+          <span class="nav-dot" style="color: var(--accent-plum);"></span>
+          <span>Backtest &amp; Trace</span>
+        </button>
+        <button class="nav-tab" data-page="architecture" onclick="navigateTo('architecture')">
+          <span class="nav-dot" style="color: var(--accent-amber);"></span>
+          <span>Architecture</span>
+        </button>
+      </nav>
+
+      <div class="header-status">
+        <div id="loading-indicator">
+          <div class="spinner"></div>
+          <span id="loading-text">Running Analysis...</span>
+        </div>
+        <div class="status-pill">
+          <div class="status-dot"></div>
+          <span id="system-status-text">LangGraph Ready</span>
+        </div>
       </div>
     </div>
   </header>
 
   <main>
-    <!-- Control Bar -->
-    <div class="control-card">
-      <div class="controls-group">
-        <div class="input-field">
-          <label>Ticker Symbol</label>
-          <input type="text" id="ticker-input" value="AAPL" maxlength="5" style="width: 100px; text-transform: uppercase;">
-        </div>
-        <div class="input-field">
-          <label>Investment Horizon</label>
-          <select id="horizon-select">
-            <option value="3m">3 Months</option>
-            <option value="6m">6 Months</option>
-            <option value="12m" selected>12 Months</option>
-            <option value="24m">24 Months</option>
-          </select>
-        </div>
-        <div class="input-field">
-          <label>Risk Posture</label>
-          <select id="posture-select">
-            <option value="Aggressive">Aggressive</option>
-            <option value="Moderate" selected>Moderate</option>
-            <option value="Conservative">Conservative</option>
-            <option value="Defensive">Defensive</option>
-          </select>
-        </div>
-        <div class="input-field">
-          <label>Debate Rounds</label>
-          <select id="rounds-select">
-            <option value="1">1 Round</option>
-            <option value="2" selected>2 Rounds</option>
-            <option value="3">3 Rounds</option>
-          </select>
-        </div>
-      </div>
-      <div class="controls-group">
-        <button class="btn btn-primary" id="btn-analyze" onclick="triggerAnalysis()">
-          <span>⚡ Run Multi-Agent Analysis</span>
-        </button>
-        <button class="btn btn-secondary" id="btn-backtest" onclick="triggerBacktest()">
-          <span>📊 Run VectorBT Backtest</span>
-        </button>
-      </div>
+    <!-- Inline Dismissible Error Banner -->
+    <div class="error-banner" id="error-banner">
+      <span id="error-message"></span>
+      <button class="error-close" onclick="hideError()" aria-label="Dismiss error">&times;</button>
     </div>
 
-    <!-- Executive Arbiter Verdict -->
-    <section class="verdict-banner" id="verdict-banner">
-      <div class="action-badge" id="action-badge-box">
-        <div class="action-text verdict-BUY" id="action-val">BUY</div>
-        <div class="action-sub">Arbiter Consensus</div>
+    <!-- PAGE 1 (HOME): Minimalistic Equity Intelligence Console -->
+    <div class="page-view active" id="page-console">
+      <section class="partition-band" id="sec-console">
+        <div class="partition-head">
+          <div class="partition-title-wrap">
+            <span class="partition-num">CONSOLE</span>
+            <span class="partition-label">Research &amp; Decision Workspace</span>
+          </div>
+          <span class="partition-meta">CONTROLS &amp; ARBITER CONSENSUS</span>
+        </div>
+
+      <div class="workspace-header">
+        <div>
+          <div class="eyebrow-accent">Prediction &amp; Allocation Workspace</div>
+          <h1 class="workspace-title">Equity intelligence console</h1>
+          <p class="workspace-subtitle" id="workspace-subtitle">Configure parameters on the left to evaluate fundamentals, tail risk, sentiment, and adversarial consensus.</p>
+        </div>
+        <div class="ticker-presets">
+          <span class="preset-label">Quick Tickers</span>
+          <button class="preset-chip active" data-ticker="AAPL" onclick="selectPresetTicker('AAPL')">AAPL</button>
+          <button class="preset-chip" data-ticker="NVDA" onclick="selectPresetTicker('NVDA')">NVDA</button>
+          <button class="preset-chip" data-ticker="MSFT" onclick="selectPresetTicker('MSFT')">MSFT</button>
+          <button class="preset-chip" data-ticker="TSLA" onclick="selectPresetTicker('TSLA')">TSLA</button>
+          <button class="preset-chip" data-ticker="AMZN" onclick="selectPresetTicker('AMZN')">AMZN</button>
+          <button class="preset-chip" data-ticker="GOOGL" onclick="selectPresetTicker('GOOGL')">GOOGL</button>
+        </div>
       </div>
-      <div class="verdict-details">
+
+      <!-- Primary 2-Column Console -->
+      <div class="console-grid">
+        <!-- Left Card: Control Parameters -->
+        <div class="card card-accent-green">
+          <div class="card-header">
+            <div class="card-title-group">
+              <div class="eyebrow-muted">INPUT PARAMETERS</div>
+              <div class="card-title">Pipeline Configuration</div>
+            </div>
+            <span class="card-badge">CONTROLS</span>
+          </div>
+          <div class="control-stack">
+          <div class="input-field">
+            <label for="ticker-input">
+              <span>Equity ticker symbol</span>
+              <span class="label-hint">US Listed</span>
+            </label>
+            <input type="text" id="ticker-input" value="AAPL" maxlength="8" placeholder="e.g. AAPL">
+          </div>
+
+          <div class="input-row-2">
+            <div class="input-field">
+              <label for="horizon-select">Horizon</label>
+              <select id="horizon-select">
+                <option value="3m">3 Months</option>
+                <option value="6m">6 Months</option>
+                <option value="12m" selected>12 Months</option>
+                <option value="24m">24 Months</option>
+              </select>
+            </div>
+            <div class="input-field">
+              <label for="posture-select">Risk posture</label>
+              <select id="posture-select">
+                <option value="Aggressive">Aggressive</option>
+                <option value="Moderate" selected>Moderate</option>
+                <option value="Conservative">Conservative</option>
+                <option value="Defensive">Defensive</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="input-field">
+            <label for="rounds-select">
+              <span>Adversarial debate rounds</span>
+              <span class="label-hint" id="rounds-label">2 rounds</span>
+            </label>
+            <div class="slider-wrap">
+              <input type="range" id="rounds-slider" min="1" max="3" step="1" value="2" oninput="syncRounds(this.value)">
+              <select id="rounds-select" style="display:none;">
+                <option value="1">1 Round</option>
+                <option value="2" selected>2 Rounds</option>
+                <option value="3">3 Rounds</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="input-field">
+            <label for="backtest-period-select">
+              <span>Backtest lookback window</span>
+              <span class="label-hint">vs. SPY</span>
+            </label>
+            <select id="backtest-period-select">
+              <option value="1y">1 Year</option>
+              <option value="2y" selected>2 Years</option>
+              <option value="5y">5 Years</option>
+            </select>
+          </div>
+        </div>
+
+        <hr class="control-divider">
+
+        <div class="btn-stack">
+          <button class="btn btn-primary" id="btn-analyze" onclick="triggerAnalysis()">
+            Run Multi-Agent Analysis
+          </button>
+          <button class="btn btn-secondary" id="btn-backtest" onclick="triggerBacktest()">
+            Run VectorBT Backtest
+          </button>
+        </div>
+      </div>
+
+      <!-- Right Card: Executive Arbiter Verdict -->
+      <div class="card card-accent-green verdict-card" id="verdict-banner">
+        <div class="verdict-top-bar">
+          <span class="action-pill verdict-HOLD" id="action-val">AWAITING RUN</span>
+          <span class="model-tag" id="verdict-meta-tag">LANGGRAPH · ARBITER-V2</span>
+        </div>
+
+        <div class="hero-metric-block">
+          <div class="hero-number-group">
+            <div class="hero-number" id="alloc-val">--%</div>
+            <div class="hero-sublabel">recommended portfolio allocation</div>
+          </div>
+          <div style="text-align: right;">
+            <div class="eyebrow-muted">STATISTICAL CONFIDENCE</div>
+            <div style="font-size: 1.75rem; font-weight: 800; font-family: var(--font-mono); color: var(--ink-primary);" id="conf-val">--%</div>
+          </div>
+        </div>
+
+        <!-- Conviction & Risk Gradient Bar (Matching Reference Gauge Bar) -->
+        <div class="spectrum-wrap">
+          <div class="spectrum-labels">
+            <span>BULL CONVICTION</span>
+            <span id="spectrum-caption">Waiting for debate calibration</span>
+            <span>BEAR RISK</span>
+          </div>
+          <div class="spectrum-track">
+            <div class="spectrum-fill" id="spectrum-fill" style="width: 50%;"></div>
+          </div>
+        </div>
+
         <div class="kpi-row">
-          <div class="kpi-card">
-            <div class="kpi-label">Target Allocation</div>
-            <div class="kpi-val" id="alloc-val">12.0%</div>
-          </div>
-          <div class="kpi-card">
-            <div class="kpi-label">Statistical Confidence</div>
-            <div class="kpi-val" id="conf-val">82%</div>
-          </div>
-          <div class="kpi-card">
+          <div class="kpi-card kpi-indigo">
             <div class="kpi-label">ML Alpha Signal</div>
-            <div class="kpi-val" id="alpha-val" style="color: #38bdf8;">NEUTRAL</div>
+            <div class="kpi-val" id="alpha-val">--</div>
           </div>
-          <div class="kpi-card">
+          <div class="kpi-card kpi-amber">
             <div class="kpi-label">Risk Posture</div>
             <div class="kpi-val" id="posture-val">Moderate</div>
           </div>
+          <div class="kpi-card kpi-plum">
+            <div class="kpi-label">Composite Sentiment</div>
+            <div class="kpi-val" id="sentiment-score-val">--</div>
+          </div>
+          <div class="kpi-card kpi-teal">
+            <div class="kpi-label">Sharpe Ratio</div>
+            <div class="kpi-val" id="verdict-sharpe-val">--</div>
+          </div>
         </div>
-        <div class="synthesis-text" id="synthesis-val">
-          Initiate analysis above to generate verified SEC EDGAR fundamental extractions, FinBERT time-decay sentiment scoring, quantitative Value-at-Risk computation, and adversarial multi-agent debate synthesis.
+
+        <div class="synthesis-box" id="synthesis-val">
+          Initiate analysis on the left to extract audited SEC EDGAR fundamentals, compute FinBERT time-decay sentiment, run Monte Carlo GBM risk simulations, and execute the Bull vs. Bear LangGraph debate.
         </div>
+
+        <div class="brief-grid">
+          <div class="brief-box brief-bull">
+            <div class="brief-title" style="color: var(--accent-green);">Bull Thesis Brief</div>
+            <div id="bull-brief">Awaiting upside synthesis...</div>
+          </div>
+          <div class="brief-box brief-bear">
+            <div class="brief-title" style="color: var(--accent-red);">Bear Risk Brief</div>
+            <div id="bear-brief">Awaiting downside synthesis...</div>
+          </div>
+        </div>
+
+        <div class="risk-watch-row" id="risk-watch-row"></div>
+      </div>
       </div>
     </section>
 
-    <!-- Mid Grid: Debate & Monte Carlo Charts -->
-    <div class="dashboard-grid">
-      <!-- Adversarial Debate Feed -->
-      <section class="card">
-        <div class="card-title">
-          <span>⚔️ Adversarial Bull vs. Bear Debate</span>
+      <!-- Minimalistic Click-Through Module Portals -->
+      <section class="portal-grid" aria-label="Deep dive workspace pages">
+        <button class="portal-card card-accent-indigo" onclick="navigateTo('debate-risk')">
+          <div class="portal-top">
+            <span class="pillar-tag tag-indigo">DEBATE &amp; QUANT</span>
+            <span class="portal-cta">Open &rarr;</span>
+          </div>
+          <div class="portal-title">Adversarial Debate &amp; Monte Carlo</div>
+          <div class="portal-meta" id="portal-debate-meta">Run analysis to inspect turns &amp; VaR</div>
+        </button>
+
+        <button class="portal-card card-accent-teal" onclick="navigateTo('filings-nlp')">
+          <div class="portal-top">
+            <span class="pillar-tag tag-teal">FILINGS &amp; NLP</span>
+            <span class="portal-cta">Open &rarr;</span>
+          </div>
+          <div class="portal-title">SEC XBRL &amp; FinBERT Sentiment</div>
+          <div class="portal-meta" id="portal-filings-meta">10-K citations &amp; decay-weighted news</div>
+        </button>
+
+        <button class="portal-card card-accent-plum" onclick="navigateTo('validation')">
+          <div class="portal-top">
+            <span class="pillar-tag tag-plum">BACKTEST &amp; LOG</span>
+            <span class="portal-cta">Open &rarr;</span>
+          </div>
+          <div class="portal-title">VectorBT Backtest &amp; Trace</div>
+          <div class="portal-meta" id="portal-backtest-meta">Strategy vs. SPY &amp; LangGraph log</div>
+        </button>
+
+        <button class="portal-card card-accent-amber" onclick="navigateTo('architecture')">
+          <div class="portal-top">
+            <span class="pillar-tag tag-amber">ARCHITECTURE</span>
+            <span class="portal-cta">Open &rarr;</span>
+          </div>
+          <div class="portal-title">System Architecture Pillars</div>
+          <div class="portal-meta">XBRL · Quant · LangGraph · VectorBT</div>
+        </button>
+      </section>
+    </div>
+
+    <!-- PAGE 2: Adversarial Debate & Quantitative Risk -->
+    <div class="page-view" id="page-debate-risk">
+      <div class="page-topbar">
+        <button class="back-btn" onclick="navigateTo('console')">&larr; Back to Console</button>
+        <span class="partition-meta" id="sub-meta-debate">ACTIVE TICKER: AAPL</span>
+      </div>
+
+      <section class="partition-band" id="sec-debate-risk">
+        <div class="partition-head">
+          <div class="partition-title-wrap">
+            <span class="partition-num partition-num-indigo">DEBATE &amp; RISK</span>
+            <span class="partition-label">Adversarial Debate &amp; Quantitative Risk</span>
+          </div>
+          <span class="partition-meta">BULL VS. BEAR ROUNDS · MONTE CARLO GBM</span>
         </div>
-        <div class="debate-feed" id="debate-feed">
-          <div style="color: var(--text-muted); font-size: 0.9rem; padding: 2rem; text-align: center;">
-            Click <strong>Run Multi-Agent Analysis</strong> to execute the cyclic debate state machine.
+
+      <div class="dashboard-grid">
+        <!-- Adversarial Debate Feed -->
+        <div class="card card-accent-red">
+          <div class="card-header">
+            <div class="card-title-group">
+              <div class="eyebrow-muted">CYCLE TRANSCRIPT</div>
+              <div class="card-title">Adversarial Bull vs. Bear Debate</div>
+            </div>
+            <span class="card-badge tag-red" id="debate-count-badge">0 turns</span>
+          </div>
+          <div class="debate-feed" id="debate-feed">
+            <div style="color: var(--ink-muted); font-size: 0.86rem; padding: 2rem; text-align: center;">
+              Click <strong>Run Multi-Agent Analysis</strong> to execute the cyclic debate state machine.
+            </div>
           </div>
         </div>
-      </section>
 
-      <!-- Quantitative Risk & Monte Carlo -->
-      <section class="card">
-        <div class="card-title">
-          <span>🎲 Quantitative Risk & Monte Carlo GBM (60-Day)</span>
-        </div>
-        <div style="height: 250px; position: relative;">
-          <canvas id="mcChart"></canvas>
-        </div>
-        <table class="metrics-table">
+        <!-- Quantitative Risk & Monte Carlo -->
+        <div class="card card-accent-indigo">
+          <div class="card-header">
+            <div class="card-title-group">
+              <div class="eyebrow-muted">STOCHASTIC PROJECTION</div>
+              <div class="card-title">Quantitative Risk &amp; Monte Carlo GBM (60-Day)</div>
+            </div>
+            <span class="card-badge tag-indigo" id="mc-prob-badge">1,000 paths</span>
+          </div>
+
+          <div style="height: 230px; position: relative;">
+            <canvas id="mcChart"></canvas>
+          </div>
+
+          <div class="mc-band-row">
+            <div class="kpi-card kpi-red">
+              <div class="kpi-label">Stress (5th Pct)</div>
+              <div class="kpi-val" id="mc-p5" style="color: var(--accent-red);">--</div>
+            </div>
+            <div class="kpi-card kpi-green">
+              <div class="kpi-label">Median Terminal</div>
+              <div class="kpi-val" id="mc-p50" style="color: var(--accent-green);">--</div>
+            </div>
+            <div class="kpi-card kpi-indigo">
+              <div class="kpi-label">Upside (95th Pct)</div>
+              <div class="kpi-val" id="mc-p95" style="color: var(--accent-indigo);">--</div>
+            </div>
+          </div>
+
+          <table class="metrics-table risk-split">
           <thead>
             <tr>
               <th>Risk Metric</th>
@@ -623,66 +1720,132 @@
             </tr>
           </tbody>
         </table>
-      </section>
-    </div>
-
-    <!-- Bottom Grid: Fundamentals & Sentiment -->
-    <div class="dashboard-grid">
-      <!-- Fundamentals Report -->
-      <section class="card">
-        <div class="card-title">
-          <span>📑 SEC EDGAR Audited Fundamentals (XBRL)</span>
-        </div>
-        <table class="metrics-table">
-          <thead>
-            <tr>
-              <th>GAAP Metric</th>
-              <th style="text-align: right;">Value</th>
-              <th>Citation Chunk ID</th>
-              <th>Filing Section</th>
-            </tr>
-          </thead>
-          <tbody id="fund-table-body">
-            <tr><td colspan="4" style="text-align:center; color: var(--text-muted);">Awaiting analysis run</td></tr>
-          </tbody>
-        </table>
-        <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.5rem;" id="fund-commentary"></div>
-      </section>
-
-      <!-- FinBERT Sentiment Engine -->
-      <section class="card">
-        <div class="card-title">
-          <span>📰 FinBERT Sentiment with Exponential Time-Decay</span>
-        </div>
-        <div class="kpi-row" style="grid-template-columns: repeat(3, 1fr);">
-          <div class="kpi-card">
-            <div class="kpi-label">Bullish News</div>
-            <div class="kpi-val" id="s-bull" style="color: var(--bull-green);">-</div>
-          </div>
-          <div class="kpi-card">
-            <div class="kpi-label">Neutral News</div>
-            <div class="kpi-val" id="s-neu">-</div>
-          </div>
-          <div class="kpi-card">
-            <div class="kpi-label">Bearish News</div>
-            <div class="kpi-val" id="s-bear" style="color: var(--bear-red);">-</div>
-          </div>
-        </div>
-        <div id="news-feed" style="max-height: 250px; overflow-y: auto;">
-          <div style="color: var(--text-muted); font-size: 0.85rem; padding: 1rem; text-align: center;">No news stream ingested yet</div>
-        </div>
-      </section>
-    </div>
-
-    <!-- Backtest Modal / Card -->
-    <section class="card" id="backtest-card" style="display: none;">
-      <div class="card-title">
-        <span>📈 VectorBT Algorithmic Backtest vs S&P 500 (SPY) Benchmark</span>
       </div>
+    </div>
+    </section>
+    </div>
+
+    <!-- PAGE 3: Audited Filings & Market Sentiment -->
+    <div class="page-view" id="page-filings-nlp">
+      <div class="page-topbar">
+        <button class="back-btn" onclick="navigateTo('console')">&larr; Back to Console</button>
+        <span class="partition-meta" id="sub-meta-filings">ACTIVE TICKER: AAPL</span>
+      </div>
+
+      <section class="partition-band" id="sec-filings-nlp">
+        <div class="partition-head">
+          <div class="partition-title-wrap">
+            <span class="partition-num partition-num-teal">FILINGS &amp; NLP</span>
+            <span class="partition-label">Audited Filings &amp; Market Sentiment</span>
+          </div>
+          <span class="partition-meta">SEC EDGAR XBRL · FINBERT TIME-DECAY</span>
+        </div>
+
+      <div class="dashboard-grid">
+        <!-- Fundamentals Report -->
+        <div class="card card-accent-teal">
+          <div class="card-header">
+            <div class="card-title-group">
+              <div class="eyebrow-muted">VERIFIABLE LINEAGE</div>
+              <div class="card-title">SEC EDGAR Audited Fundamentals (XBRL)</div>
+            </div>
+            <span class="card-badge tag-teal" id="fund-fy-badge">10-K</span>
+          </div>
+
+          <table class="metrics-table">
+            <thead>
+              <tr>
+                <th>GAAP Metric</th>
+                <th style="text-align: right;">Value</th>
+                <th>Citation Chunk ID</th>
+                <th>Filing Section</th>
+              </tr>
+            </thead>
+            <tbody id="fund-table-body">
+              <tr><td colspan="4" style="text-align:center; color: var(--ink-muted);">Awaiting analysis run</td></tr>
+            </tbody>
+          </table>
+          <div style="font-size: 0.82rem; line-height: 1.5; color: var(--ink-secondary); background: var(--accent-teal-soft); padding: 0.75rem 0.9rem; border-radius: 8px; border: 1px solid var(--accent-teal-border);" id="fund-commentary">
+            Audited XBRL disclosures and citation excerpts will appear here after analysis.
+          </div>
+        </div>
+
+        <!-- FinBERT Sentiment Engine -->
+        <div class="card card-accent-plum">
+          <div class="card-header">
+            <div class="card-title-group">
+              <div class="eyebrow-muted">TIME-DECAY NLP (&lambda; = ln2 / 3d)</div>
+              <div class="card-title">FinBERT News Sentiment Stream</div>
+            </div>
+            <span class="card-badge tag-plum" id="sent-label-badge">Neutral</span>
+          </div>
+
+          <div class="kpi-row" style="grid-template-columns: repeat(3, 1fr);">
+            <div class="kpi-card kpi-green">
+              <div class="kpi-label">Bullish News</div>
+              <div class="kpi-val" id="s-bull" style="color: var(--accent-green);">-</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Neutral News</div>
+              <div class="kpi-val" id="s-neu">-</div>
+            </div>
+            <div class="kpi-card kpi-red">
+              <div class="kpi-label">Bearish News</div>
+              <div class="kpi-val" id="s-bear" style="color: var(--accent-red);">-</div>
+            </div>
+          </div>
+          <div id="news-feed" style="max-height: 255px; overflow-y: auto;">
+            <div style="color: var(--ink-muted); font-size: 0.85rem; padding: 1.5rem; text-align: center;">No news stream ingested yet</div>
+          </div>
+        </div>
+      </div>
+    </section>
+    </div>
+
+    <!-- PAGE 4: Algorithmic Validation & Pipeline Trace -->
+    <div class="page-view" id="page-validation">
+      <div class="page-topbar">
+        <button class="back-btn" onclick="navigateTo('console')">&larr; Back to Console</button>
+        <span class="partition-meta" id="sub-meta-validation">ACTIVE TICKER: AAPL</span>
+      </div>
+
+      <section class="partition-band" id="sec-validation">
+        <div class="partition-head">
+          <div class="partition-title-wrap">
+            <span class="partition-num partition-num-plum">BACKTEST &amp; TRACE</span>
+            <span class="partition-label">Algorithmic Validation &amp; Pipeline Trace</span>
+          </div>
+          <span class="partition-meta">VECTORBT EQUITY CURVE · LANGGRAPH LOG</span>
+        </div>
+
+      <!-- Backtest Prompt Placeholder (hidden once backtest runs) -->
+      <div class="card card-accent-green" id="backtest-placeholder" style="flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
+        <div>
+          <div class="eyebrow-muted">READY TO SIMULATE</div>
+          <div class="card-title">VectorBT Historical Strategy vs. S&amp;P 500 (SPY)</div>
+          <div style="font-size: 0.83rem; color: var(--ink-secondary); margin-top: 0.25rem;">
+            Run a historical dual-MA + RSI crossover backtest with 10 bps transaction fees to compare strategy equity against SPY.
+          </div>
+        </div>
+        <button class="btn btn-secondary" style="width: auto; white-space: nowrap;" onclick="triggerBacktest()">
+          Run VectorBT Backtest
+        </button>
+      </div>
+
+      <!-- VectorBT Backtest Card -->
+      <div class="card card-accent-green" id="backtest-card" style="display: none;">
+      <div class="card-header">
+        <div class="card-title-group">
+          <div class="eyebrow-muted">ALGORITHMIC VALIDATION</div>
+          <div class="card-title" id="bt-strategy-title">VectorBT Backtest vs. S&amp;P 500 (SPY) Benchmark</div>
+        </div>
+        <span class="card-badge" id="bt-period-badge">2Y · 10 bps fees</span>
+      </div>
+
       <div class="kpi-row" style="grid-template-columns: repeat(5, 1fr);">
         <div class="kpi-card">
           <div class="kpi-label">Strategy Return</div>
-          <div class="kpi-val" id="bt-strat-ret" style="color: var(--bull-green);">-</div>
+          <div class="kpi-val" id="bt-strat-ret" style="color: var(--accent-green);">-</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">SPY Benchmark</div>
@@ -694,40 +1857,227 @@
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Max Drawdown</div>
-          <div class="kpi-val" id="bt-mdd" style="color: var(--bear-red);">-</div>
+          <div class="kpi-val" id="bt-mdd" style="color: var(--accent-red);">-</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Win Rate</div>
           <div class="kpi-val" id="bt-winrate">-</div>
         </div>
       </div>
+
       <div style="height: 280px; position: relative;">
         <canvas id="btChart"></canvas>
       </div>
-    </section>
+    </div>
 
+      <!-- Execution Trace -->
+      <div class="card card-accent-plum" id="trace-card" style="display: none;">
+        <div class="card-header">
+          <div class="card-title-group">
+            <div class="eyebrow-muted">EXECUTION LOG</div>
+            <div class="card-title">LangGraph Pipeline Trace</div>
+          </div>
+          <span class="card-badge tag-plum" id="trace-count-badge">0 events</span>
+        </div>
+        <ul class="trace-list" id="trace-list"></ul>
+      </div>
+    </section>
+    </div>
+
+    <!-- PAGE 5 (SEPARATE LANDING OVERVIEW): System Architecture Pillars -->
+    <div class="page-view" id="page-architecture">
+      <div class="page-topbar">
+        <button class="back-btn" onclick="navigateTo('console')">&larr; Back to Equity Console</button>
+        <span class="partition-meta">TECHNICAL ARCHITECTURE &amp; LINEAGE</span>
+      </div>
+
+      <div class="arch-hero">
+        <div style="max-width: 680px;">
+          <div class="eyebrow-accent">System Architecture Overview</div>
+          <h1 class="workspace-title" style="font-size: 1.85rem;">Multi-agent financial intelligence platform</h1>
+          <p class="workspace-subtitle">
+            FinAgent 2.0 separates deterministic quantitative modeling and auditable SEC EDGAR filings from cyclic Bull vs. Bear adversarial debate orchestrated via LangGraph.
+          </p>
+        </div>
+        <button class="btn btn-primary" style="width: auto; white-space: nowrap;" onclick="navigateTo('console')">
+          Open Equity Console &rarr;
+        </button>
+      </div>
+
+      <section class="partition-band" id="sec-overview">
+        <div class="partition-head">
+          <div class="partition-title-wrap">
+            <span class="partition-num partition-num-green">PILLARS</span>
+            <span class="partition-label">System Architecture Pillars</span>
+          </div>
+          <span class="partition-meta">XBRL · QUANT · LANGGRAPH · VECTORBT</span>
+        </div>
+        <div class="overview-strip">
+          <div class="overview-card">
+            <span class="pillar-tag tag-teal">SEC EDGAR &amp; RAG</span>
+            <div class="overview-title">Audited XBRL + Hybrid Search</div>
+            <div class="overview-desc">10-K revenue, EBITDA margin, leverage, and free cash flow tagged with deterministic SHA-256 citation hashes and BM25 + semantic reranking.</div>
+          </div>
+          <div class="overview-card">
+            <span class="pillar-tag tag-indigo">QUANTITATIVE &amp; ML</span>
+            <div class="overview-title">VaR, Monte Carlo &amp; Alpha ML</div>
+            <div class="overview-desc">95% Historical/Parametric VaR &amp; CVaR tail risk, 1,000 60-day GBM trajectories, exponential time-decay sentiment, and TimeSeriesSplit directional forecasts.</div>
+          </div>
+          <div class="overview-card">
+            <span class="pillar-tag tag-green">DEBATE &amp; BACKTEST</span>
+            <div class="overview-title">LangGraph + VectorBT</div>
+            <div class="overview-desc">Cyclic Bull vs. Bear adversarial debate synthesized by an Arbiter into risk-postured allocation sizing and validated against S&amp;P 500 (SPY) equity curves.</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="partition-band">
+        <div class="partition-head">
+          <div class="partition-title-wrap">
+            <span class="partition-num partition-num-indigo">WORKFLOW</span>
+            <span class="partition-label">End-to-End Execution Pipeline</span>
+          </div>
+          <span class="partition-meta">4 DETERMINISTIC STAGES</span>
+        </div>
+        <div class="arch-flow-grid">
+          <div class="arch-stage card-accent-teal">
+            <span class="arch-step-num">STAGE 01</span>
+            <div class="portal-title">Parallel Data Ingestion</div>
+            <div class="overview-desc">Fundamentals, Sentiment, and Risk nodes run concurrently across SEC EDGAR XBRL, financial news feeds, and OHLCV history.</div>
+          </div>
+          <div class="arch-stage card-accent-indigo">
+            <span class="arch-step-num">STAGE 02</span>
+            <div class="portal-title">Quant Risk &amp; Alpha ML</div>
+            <div class="overview-desc">Computes VaR, CVaR, Sharpe, Sortino, SPY Beta, Monte Carlo GBM paths, and HistGradientBoosting directional probability.</div>
+          </div>
+          <div class="arch-stage card-accent-red">
+            <span class="arch-step-num">STAGE 03</span>
+            <div class="portal-title">Cyclic Bull/Bear Debate</div>
+            <div class="overview-desc">BullAgent and BearAgent exchange thesis catalysts and direct rebuttals for N rounds, grounded by filing chunk citations.</div>
+          </div>
+          <div class="arch-stage card-accent-green">
+            <span class="arch-step-num">STAGE 04</span>
+            <div class="portal-title">Arbiter &amp; Backtest</div>
+            <div class="overview-desc">Arbiter calibrates portfolio allocation (0–25%) by risk posture, followed by VectorBT historical validation vs. SPY.</div>
+          </div>
+        </div>
+      </section>
+    </div>
   </main>
+
+  <footer class="site-footer">
+    <span>FinAgent 2.0 &middot; Deterministic Multi-Agent Financial Research Platform</span>
+    <span>SEC XBRL Lineage &middot; Monte Carlo GBM &middot; VectorBT Benchmarking</span>
+  </footer>
 
   <script>
     let mcChartInstance = null;
     let btChartInstance = null;
+    const VALID_PAGES = ['console', 'debate-risk', 'filings-nlp', 'validation', 'architecture'];
+
+    function navigateTo(pageId, updateHash = true) {
+      const target = VALID_PAGES.includes(pageId) ? pageId : 'console';
+      document.querySelectorAll('.page-view').forEach(el => {
+        el.classList.toggle('active', el.id === `page-${target}`);
+      });
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.page === target);
+      });
+
+      if (updateHash && window.location.hash !== `#${target}`) {
+        history.replaceState(null, '', `#${target}`);
+      }
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+
+      if (target === 'debate-risk' && mcChartInstance) {
+        setTimeout(() => mcChartInstance.resize(), 40);
+      }
+      if (target === 'validation' && btChartInstance) {
+        setTimeout(() => btChartInstance.resize(), 40);
+      }
+    }
+
+    window.addEventListener('hashchange', () => {
+      const hashPage = window.location.hash.replace('#', '');
+      if (VALID_PAGES.includes(hashPage)) {
+        navigateTo(hashPage, false);
+      }
+    });
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function syncRounds(val) {
+      document.getElementById('rounds-select').value = String(val);
+      document.getElementById('rounds-label').innerText = `${val} ${Number(val) === 1 ? 'round' : 'rounds'}`;
+    }
+
+    function selectPresetTicker(ticker) {
+      document.getElementById('ticker-input').value = ticker;
+      updateActivePreset(ticker);
+      triggerAnalysis();
+    }
+
+    function updateActivePreset(ticker) {
+      const upper = ticker.toUpperCase();
+      document.querySelectorAll('.preset-chip').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.ticker === upper);
+      });
+    }
 
     function showLoading(msg) {
-      document.getElementById('loading-indicator').style.display = 'flex';
+      document.getElementById('loading-indicator').style.display = 'inline-flex';
       document.getElementById('loading-text').innerText = msg;
+      document.getElementById('btn-analyze').disabled = true;
+      document.getElementById('btn-backtest').disabled = true;
     }
 
     function hideLoading() {
       document.getElementById('loading-indicator').style.display = 'none';
+      document.getElementById('btn-analyze').disabled = false;
+      document.getElementById('btn-backtest').disabled = false;
+    }
+
+    function showError(msg) {
+      const banner = document.getElementById('error-banner');
+      document.getElementById('error-message').innerText = msg;
+      banner.style.display = 'flex';
+    }
+
+    function hideError() {
+      document.getElementById('error-banner').style.display = 'none';
+    }
+
+    async function loadHealth() {
+      try {
+        const resp = await fetch('/health');
+        if (!resp.ok) return;
+        const data = await resp.json();
+        const provider = (data.llm_provider || 'mock').toUpperCase();
+        document.getElementById('system-status-text').innerText = `Stable · ${provider}`;
+      } catch (_) {
+        // Non-blocking status check
+      }
     }
 
     async function triggerAnalysis() {
+      hideError();
       const ticker = document.getElementById('ticker-input').value.trim().toUpperCase() || 'AAPL';
+      document.getElementById('ticker-input').value = ticker;
+      updateActivePreset(ticker);
+
       const horizon = document.getElementById('horizon-select').value;
       const risk_profile = document.getElementById('posture-select').value;
-      const max_debate_rounds = parseInt(document.getElementById('rounds-select').value) || 2;
+      const max_debate_rounds = parseInt(document.getElementById('rounds-select').value, 10) || 2;
 
-      showLoading(`Running LangGraph Multi-Agent Pipeline for ${ticker}...`);
+      showLoading(`Analyzing ${ticker} via LangGraph...`);
 
       try {
         const resp = await fetch('/api/analyze', {
@@ -740,47 +2090,88 @@
         const data = await resp.json();
         renderAnalysis(data);
       } catch (err) {
-        alert('Analysis Error: ' + err.message);
+        showError('Analysis Error: ' + err.message);
       } finally {
         hideLoading();
       }
     }
 
     function renderAnalysis(data) {
+      const ticker = data.ticker || 'AAPL';
+      document.getElementById('nav-active-ticker').innerText = ticker;
+      document.getElementById('sub-meta-debate').innerText = `ACTIVE TICKER: ${ticker}`;
+      document.getElementById('sub-meta-filings').innerText = `ACTIVE TICKER: ${ticker}`;
+      document.getElementById('sub-meta-validation').innerText = `ACTIVE TICKER: ${ticker}`;
+      document.getElementById('workspace-subtitle').innerText =
+        `Showing multi-agent synthesis for ${ticker} over a ${data.horizon || '12m'} horizon (${data.risk_profile || 'Moderate'} posture).`;
+
       const verdict = data.final_verdict;
       if (verdict) {
         const actionBox = document.getElementById('action-val');
-        actionBox.innerText = verdict.action;
-        actionBox.className = 'action-text verdict-' + verdict.action;
+        actionBox.innerText = verdict.action.replace('_', ' ');
+        actionBox.className = 'action-pill verdict-' + verdict.action;
+
+        document.getElementById('verdict-meta-tag').innerText =
+          `${ticker} · ${(data.horizon || '12m').toUpperCase()} · ${verdict.risk_posture.toUpperCase()}`;
 
         document.getElementById('alloc-val').innerText = verdict.target_allocation_pct + '%';
         document.getElementById('conf-val').innerText = Math.round(verdict.confidence_score * 100) + '%';
-        document.getElementById('alpha-val').innerText = verdict.ml_direction_prediction || 'NEUTRAL';
+
+        const alphaEl = document.getElementById('alpha-val');
+        const alphaDir = verdict.ml_direction_prediction || 'NEUTRAL';
+        alphaEl.innerText = alphaDir.replace('_', ' ');
+        alphaEl.style.color = alphaDir === 'BULLISH_UP'
+          ? 'var(--accent-green)'
+          : alphaDir === 'BEARISH_DOWN'
+            ? 'var(--accent-red)'
+            : 'var(--ink-primary)';
+
         document.getElementById('posture-val').innerText = verdict.risk_posture;
         document.getElementById('synthesis-val').innerText = verdict.synthesis_summary;
+        document.getElementById('bull-brief').innerText = verdict.bull_case_summary || 'No bull summary available.';
+        document.getElementById('bear-brief').innerText = verdict.bear_case_summary || 'No bear summary available.';
+
+        // Risk-to-monitor pills
+        const watchRow = document.getElementById('risk-watch-row');
+        watchRow.innerHTML = (verdict.key_risks_to_monitor || [])
+          .map(r => `<span class="risk-pill">Watch: ${escapeHtml(r)}</span>`)
+          .join('');
       }
+
+      // Compute Bull vs Bear conviction gauge for spectrum bar
+      const turns = data.debate_history || [];
+      const bullTurns = turns.filter(t => t.speaker === 'BullAgent');
+      const bearTurns = turns.filter(t => t.speaker === 'BearAgent');
+      const avgBull = bullTurns.length ? bullTurns.reduce((a, b) => a + b.conviction_score, 0) / bullTurns.length : 0.6;
+      const avgBear = bearTurns.length ? bearTurns.reduce((a, b) => a + b.conviction_score, 0) / bearTurns.length : 0.5;
+      const ratioPct = Math.round((avgBull / Math.max(0.01, avgBull + avgBear)) * 100);
+      document.getElementById('spectrum-fill').style.width = `${ratioPct}%`;
+      document.getElementById('spectrum-caption').innerText =
+        `Bull ${(avgBull * 100).toFixed(0)}% vs Bear ${(avgBear * 100).toFixed(0)}%`;
 
       // Render Debate
       const debateFeed = document.getElementById('debate-feed');
       debateFeed.innerHTML = '';
-      (data.debate_history || []).forEach(turn => {
+      document.getElementById('debate-count-badge').innerText = `${turns.length} turns`;
+
+      turns.forEach(turn => {
         const isBull = turn.speaker === 'BullAgent';
         const div = document.createElement('div');
         div.className = 'turn-bubble ' + (isBull ? 'turn-bull' : 'turn-bear');
         div.innerHTML = `
           <div class="turn-header">
             <div class="speaker-tag ${isBull ? 'speaker-bull' : 'speaker-bear'}">
-              ${isBull ? '🐂' : '🐻'} ${turn.speaker} &bull; Round ${turn.round_number}
+              ${isBull ? 'BULL CASE' : 'BEAR CASE'} &middot; Round ${escapeHtml(turn.round_number)}
             </div>
-            <div class="conviction-meter">Conviction: ${(turn.conviction_score * 100).toFixed(0)}%</div>
+            <div class="conviction-meter">Conviction ${(turn.conviction_score * 100).toFixed(0)}%</div>
           </div>
-          <div class="turn-thesis">${turn.thesis_title}</div>
+          <div class="turn-thesis">${escapeHtml(turn.thesis_title)}</div>
           <ul class="turn-list">
-            ${(turn.upside_downside_catalysts || []).map(c => `<li>${c}</li>`).join('')}
-            ${(turn.counter_arguments || []).map(c => `<li><em>Rebuttal:</em> ${c}</li>`).join('')}
+            ${(turn.upside_downside_catalysts || []).map(c => `<li>${escapeHtml(c)}</li>`).join('')}
+            ${(turn.counter_arguments || []).map(c => `<li class="rebuttal-note"><strong>Rebuttal:</strong> ${escapeHtml(c)}</li>`).join('')}
           </ul>
           <div class="citation-chips">
-            ${(turn.evidence_citations || []).map(c => `<span class="citation-chip">${c}</span>`).join('')}
+            ${(turn.evidence_citations || []).map(c => `<span class="citation-chip">${escapeHtml(c)}</span>`).join('')}
           </div>
         `;
         debateFeed.appendChild(div);
@@ -797,15 +2188,25 @@
         document.getElementById('r-corr').innerText = risk.correlation_spy;
         document.getElementById('r-sharpe').innerText = risk.sharpe_ratio;
         document.getElementById('r-sortino').innerText = risk.sortino_ratio;
+        document.getElementById('verdict-sharpe-val').innerText = risk.sharpe_ratio;
 
-        if (risk.monte_carlo && risk.monte_carlo.simulated_paths) {
-          renderMonteCarloChart(risk.monte_carlo);
+        if (risk.monte_carlo) {
+          const mc = risk.monte_carlo;
+          document.getElementById('mc-p5').innerText = '$' + mc.percentile_5th;
+          document.getElementById('mc-p50').innerText = '$' + mc.median_terminal_price;
+          document.getElementById('mc-p95').innerText = '$' + mc.percentile_95th;
+          document.getElementById('mc-prob-badge').innerText =
+            `${Math.round(mc.prob_positive_return * 100)}% prob > $0`;
+          if (mc.simulated_paths) {
+            renderMonteCarloChart(mc);
+          }
         }
       }
 
       // Render Fundamentals
       const fund = data.fundamentals;
       if (fund) {
+        document.getElementById('fund-fy-badge').innerText = `${fund.fiscal_year || 'FY'} · 10-K`;
         const tb = document.getElementById('fund-table-body');
         tb.innerHTML = '';
         const metrics = [
@@ -816,12 +2217,13 @@
         ];
         metrics.forEach(row => {
           const m = row.m;
+          const unitLabel = m.unit === 'percentage' ? '%' : m.unit === 'ratio' ? 'x' : ' ' + m.unit;
           const tr = document.createElement('tr');
           tr.innerHTML = `
-            <td><strong>${row.name}</strong></td>
-            <td class="val-cell">${m.value} ${m.unit === 'percentage' ? '%' : m.unit === 'ratio' ? 'x' : m.unit}</td>
-            <td><span class="citation-chip">${m.citation ? m.citation.chunk_id : 'SEC-EDGAR'}</span></td>
-            <td style="font-size:0.75rem; color:var(--text-muted);">${m.citation ? m.citation.section : '10-K'}</td>
+            <td><strong>${escapeHtml(row.name)}</strong></td>
+            <td class="val-cell">${escapeHtml(m.value)}${escapeHtml(unitLabel)}</td>
+            <td><span class="citation-chip" title="${escapeHtml(m.citation ? m.citation.verbatim_excerpt : '')}">${escapeHtml(m.citation ? m.citation.chunk_id : 'SEC-EDGAR')}</span></td>
+            <td style="font-size:0.75rem; color:var(--ink-muted);">${escapeHtml(m.citation ? m.citation.section : '10-K')}</td>
           `;
           tb.appendChild(tr);
         });
@@ -831,6 +2233,16 @@
       // Render Sentiment
       const sent = data.sentiment;
       if (sent) {
+        const compScore = sent.composite_sentiment_score;
+        const sentValEl = document.getElementById('sentiment-score-val');
+        sentValEl.innerText = (compScore > 0 ? '+' : '') + compScore.toFixed(2);
+        sentValEl.style.color = compScore >= 0.2
+          ? 'var(--accent-green)'
+          : compScore <= -0.2
+            ? 'var(--accent-red)'
+            : 'var(--ink-primary)';
+
+        document.getElementById('sent-label-badge').innerText = sent.sentiment_label || 'Neutral';
         document.getElementById('s-bull').innerText = sent.bullish_percentage + '%';
         document.getElementById('s-neu').innerText = sent.neutral_percentage + '%';
         document.getElementById('s-bear').innerText = sent.bearish_percentage + '%';
@@ -838,18 +2250,41 @@
         const nFeed = document.getElementById('news-feed');
         nFeed.innerHTML = '';
         (sent.sample_news || []).forEach(item => {
+          const scoreCls = item.sentiment_score > 0.15
+            ? 'news-score-pos'
+            : item.sentiment_score < -0.15
+              ? 'news-score-neg'
+              : 'news-score-neu';
+          const decayPct = Math.round((item.time_decay_weight || 0) * 100);
           const nDiv = document.createElement('div');
           nDiv.className = 'news-item';
           nDiv.innerHTML = `
             <div class="news-meta">
-              <span>${item.source} &bull; Score: ${item.sentiment_score > 0 ? '+' : ''}${item.sentiment_score.toFixed(2)}</span>
-              <span>Weight: ${(item.time_decay_weight * 100).toFixed(0)}%</span>
+              <span>${escapeHtml(item.source)} &middot; <span class="${scoreCls}">Score ${item.sentiment_score > 0 ? '+' : ''}${item.sentiment_score.toFixed(2)}</span></span>
+              <span>Weight ${decayPct}%<span class="decay-bar-track"><span class="decay-bar-fill" style="width:${decayPct}%"></span></span></span>
             </div>
-            <div class="news-title">${item.headline}</div>
+            <div class="news-title">${escapeHtml(item.headline)}</div>
           `;
           nFeed.appendChild(nDiv);
         });
       }
+
+      // Render Execution Trace
+      const logs = data.status_log || [];
+      if (logs.length) {
+        document.getElementById('trace-card').style.display = 'flex';
+        document.getElementById('trace-count-badge').innerText = `${logs.length} events`;
+        document.getElementById('trace-list').innerHTML = logs
+          .map((entry, idx) => `<li>[${String(idx + 1).padStart(2, '0')}] ${escapeHtml(entry)}</li>`)
+          .join('');
+      }
+
+      // Update Home Portal Card Teasers
+      const varTxt = risk ? `VaR ${risk.var_95_historical}%` : 'Quant Risk';
+      document.getElementById('portal-debate-meta').innerText = `${turns.length} debate turns · ${varTxt}`;
+      const sentTxt = sent ? `${sent.sentiment_label} (${sent.composite_sentiment_score >= 0 ? '+' : ''}${sent.composite_sentiment_score.toFixed(2)})` : 'Sentiment';
+      document.getElementById('portal-filings-meta').innerText = `${fund ? fund.fiscal_year : '10-K'} XBRL · ${sentTxt}`;
+      document.getElementById('portal-backtest-meta').innerText = `${logs.length} trace events · VectorBT vs SPY`;
     }
 
     function renderMonteCarloChart(mc) {
@@ -859,22 +2294,32 @@
       const days = mc.projection_days;
       const labels = Array.from({ length: days + 1 }, (_, i) => `Day ${i}`);
 
+      const pathPalette = [
+        'rgba(38, 77, 122, 0.34)',
+        'rgba(27, 105, 112, 0.34)',
+        'rgba(42, 107, 79, 0.34)',
+        'rgba(109, 58, 104, 0.30)',
+        'rgba(176, 115, 24, 0.32)',
+        'rgba(38, 77, 122, 0.24)',
+        'rgba(27, 105, 112, 0.24)',
+        'rgba(42, 107, 79, 0.24)'
+      ];
+
       const datasets = (mc.simulated_paths || []).slice(0, 8).map((path, idx) => ({
         label: `Path ${idx + 1}`,
         data: path,
-        borderColor: `rgba(59, 130, 246, ${0.25 + idx * 0.08})`,
-        borderWidth: 1.2,
+        borderColor: pathPalette[idx % pathPalette.length],
+        borderWidth: 1.35,
         pointRadius: 0,
         fill: false
       }));
 
-      // Add Median line
       datasets.push({
         label: 'Median Terminal ($' + mc.median_terminal_price + ')',
         data: Array(days + 1).fill(null).map((_, i) => mc.initial_price + (mc.median_terminal_price - mc.initial_price) * (i / days)),
-        borderColor: '#10b981',
-        borderWidth: 2.5,
-        borderDash: [4, 4],
+        borderColor: '#b43e2b',
+        borderWidth: 2.25,
+        borderDash: [5, 4],
         pointRadius: 0,
         fill: false
       });
@@ -885,50 +2330,80 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#181a1b',
+              titleColor: '#f4efe6',
+              bodyColor: '#ffffff'
+            }
+          },
           scales: {
-            x: { ticks: { color: '#64748b', maxTicksLimit: 7 }, grid: { color: 'rgba(255,255,255,0.05)' } },
-            y: { ticks: { color: '#64748b' }, grid: { color: 'rgba(255,255,255,0.05)' } }
+            x: {
+              ticks: { color: '#78716c', maxTicksLimit: 7, font: { family: 'JetBrains Mono', size: 11 } },
+              grid: { color: '#efeae0' }
+            },
+            y: {
+              ticks: {
+                color: '#78716c',
+                font: { family: 'JetBrains Mono', size: 11 },
+                callback: v => '$' + v
+              },
+              grid: { color: '#efeae0' }
+            }
           }
         }
       });
     }
 
     async function triggerBacktest() {
+      hideError();
       const ticker = document.getElementById('ticker-input').value.trim().toUpperCase() || 'AAPL';
-      showLoading(`Executing VectorBT Historical Simulation for ${ticker}...`);
+      const period = document.getElementById('backtest-period-select').value || '2y';
+      showLoading(`Running VectorBT Backtest for ${ticker} (${period})...`);
 
       try {
         const resp = await fetch('/api/backtest', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ticker, period: '2y' })
+          body: JSON.stringify({ ticker, period })
         });
         if (!resp.ok) throw new Error(await resp.text());
         const data = await resp.json();
         renderBacktest(data);
       } catch (err) {
-        alert('Backtest Error: ' + err.message);
+        showError('Backtest Error: ' + err.message);
       } finally {
         hideLoading();
       }
     }
 
     function renderBacktest(data) {
-      document.getElementById('backtest-card').style.display = 'flex';
-      document.getElementById('bt-strat-ret').innerText = (data.total_return_pct > 0 ? '+' : '') + data.total_return_pct + '%';
-      document.getElementById('bt-bench-ret').innerText = '+' + data.benchmark_return_pct + '%';
+      const placeholder = document.getElementById('backtest-placeholder');
+      if (placeholder) placeholder.style.display = 'none';
+      const card = document.getElementById('backtest-card');
+      card.style.display = 'flex';
+      document.getElementById('bt-strategy-title').innerText =
+        `${data.strategy_name || 'VectorBT Strategy'} vs. S&P 500 (SPY)`;
+      document.getElementById('bt-period-badge').innerText =
+        `${(data.period || '2y').toUpperCase()} · ${data.total_trades} trades`;
+
+      const stratRetEl = document.getElementById('bt-strat-ret');
+      stratRetEl.innerText = (data.total_return_pct > 0 ? '+' : '') + data.total_return_pct + '%';
+      stratRetEl.style.color = data.total_return_pct >= 0 ? 'var(--accent-green)' : 'var(--accent-red)';
+
+      document.getElementById('bt-bench-ret').innerText =
+        (data.benchmark_return_pct > 0 ? '+' : '') + data.benchmark_return_pct + '%';
       document.getElementById('bt-sharpe').innerText = data.sharpe_ratio;
       document.getElementById('bt-mdd').innerText = data.max_drawdown_pct + '%';
-      document.getElementById('bt-winrate').innerText = data.win_rate_pct + '% (' + data.total_trades + ' trades)';
+      document.getElementById('bt-winrate').innerText = data.win_rate_pct + '% (' + data.total_trades + ')';
 
-      // Render Equity Curve Chart
       const ctx = document.getElementById('btChart').getContext('2d');
       if (btChartInstance) btChartInstance.destroy();
 
-      const labels = data.equity_curve.map(pt => pt.date);
-      const stratData = data.equity_curve.map(pt => pt.strategy_equity);
-      const benchData = data.equity_curve.map(pt => pt.benchmark_equity);
+      const labels = (data.equity_curve || []).map(pt => pt.date);
+      const stratData = (data.equity_curve || []).map(pt => pt.strategy_equity);
+      const benchData = (data.equity_curve || []).map(pt => pt.benchmark_equity);
 
       btChartInstance = new Chart(ctx, {
         type: 'line',
@@ -938,18 +2413,18 @@
             {
               label: 'FinAgent Strategy Equity ($)',
               data: stratData,
-              borderColor: '#10b981',
-              backgroundColor: 'rgba(16, 185, 129, 0.08)',
-              borderWidth: 2,
+              borderColor: '#2a6b4f',
+              backgroundColor: 'rgba(42, 107, 79, 0.10)',
+              borderWidth: 2.25,
               pointRadius: 0,
               fill: true
             },
             {
               label: 'S&P 500 Benchmark (SPY) ($)',
               data: benchData,
-              borderColor: '#64748b',
-              borderWidth: 1.5,
-              borderDash: [4, 4],
+              borderColor: '#b43e2b',
+              borderWidth: 1.75,
+              borderDash: [5, 4],
               pointRadius: 0,
               fill: false
             }
@@ -958,19 +2433,52 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          plugins: { legend: { labels: { color: '#e2e8f0' } } },
+          plugins: {
+            legend: {
+              labels: {
+                color: '#181a1b',
+                font: { family: 'Inter', size: 12, weight: '600' }
+              }
+            }
+          },
           scales: {
-            x: { ticks: { color: '#64748b', maxTicksLimit: 8 }, grid: { color: 'rgba(255,255,255,0.05)' } },
-            y: { ticks: { color: '#64748b' }, grid: { color: 'rgba(255,255,255,0.05)' } }
+            x: {
+              ticks: { color: '#78716c', maxTicksLimit: 8, font: { family: 'JetBrains Mono', size: 11 } },
+              grid: { color: '#efeae0' }
+            },
+            y: {
+              ticks: {
+                color: '#78716c',
+                font: { family: 'JetBrains Mono', size: 11 },
+                callback: v => '$' + Number(v).toLocaleString()
+              },
+              grid: { color: '#efeae0' }
+            }
           }
         }
       });
 
-      document.getElementById('backtest-card').scrollIntoView({ behavior: 'smooth' });
+      document.getElementById('portal-backtest-meta').innerText =
+        `${data.total_return_pct > 0 ? '+' : ''}${data.total_return_pct}% vs SPY ${data.benchmark_return_pct > 0 ? '+' : ''}${data.benchmark_return_pct}%`;
+
+      navigateTo('validation');
     }
 
-    // Auto-run on load for immediate display
+    document.getElementById('ticker-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        triggerAnalysis();
+      }
+    });
+
     window.addEventListener('DOMContentLoaded', () => {
+      const initialHash = window.location.hash.replace('#', '');
+      if (VALID_PAGES.includes(initialHash)) {
+        navigateTo(initialHash, false);
+      } else {
+        navigateTo('console', false);
+      }
+      loadHealth();
       triggerAnalysis();
     });
   </script>

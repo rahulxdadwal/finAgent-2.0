@@ -41,3 +41,8 @@ htmlcov/
 
 # Local secrets
 .env
+
+# Scratch & generated artifacts
+tmp/
+test.pptx
+test_math.png

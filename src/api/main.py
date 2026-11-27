@@ -157,5 +157,7 @@ def run_backtest_endpoint(req: BacktestRequest):
 
 
 if __name__ == "__main__":
+    import os
     import uvicorn
-    uvicorn.run("src.api.main:app", host="0.0.0.0", port=settings.API_PORT, reload=settings.DEBUG)
+    port = int(os.environ.get("PORT", settings.API_PORT))
+    uvicorn.run("src.api.main:app", host="0.0.0.0", port=port, reload=settings.DEBUG)

@@ -48,3 +48,16 @@ def test_backtest_endpoint():
     assert data["ticker"] == "AAPL"
     assert "total_return_pct" in data
     assert "equity_curve" in data
+
+
+def test_analyze_endpoint():
+    resp = client.post(
+        "/api/analyze",
+        json={"ticker": "AAPL", "horizon": "12m", "risk_profile": "Moderate", "max_debate_rounds": 1},
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["status"] == "success"
+    assert data["ticker"] == "AAPL"
+    assert "final_verdict" in data
+    assert len(data["debate_history"]) >= 2
