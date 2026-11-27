@@ -46,3 +46,6 @@ htmlcov/
 tmp/
 test.pptx
 test_math.png
+FinAgent 2.0 - Technical Project Proposal & Multi-Agent Architecture (1).pdf
+data/sentiment/raw_financial_news.csv
+data/sentiment/cleaned_financial_news.csv
