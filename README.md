@@ -1,11 +1,42 @@
 # FinAgent 2.0: Multi-Agent Financial Intelligence & Backtesting System
 
-FinAgent 2.0 is an enterprise-grade multi-agent financial research, risk evaluation, machine learning directional forecasting, and algorithmic backtesting platform.
+FinAgent 2.0 is a multi-agent financial research, quantitative risk evaluation, machine learning directional forecasting, and algorithmic backtesting platform orchestrated with **LangGraph** and served via **FastAPI**.
+
+## Live Deployment
+
+- **Live Web Console (UI):** https://finagent-2-0.onrender.com
+- **Interactive API Docs (Swagger):** https://finagent-2-0.onrender.com/docs
+- **Health Check Endpoint:** https://finagent-2-0.onrender.com/health
+- **GitHub Repository:** https://github.com/rahulxdadwal/finAgent-2.0
+
+> **Note:** Hosted on Render's free tier; if the service has been idle, the first request may take ~50 seconds to wake up.
 
 ## Key Features
-- **Hybrid Financial RAG**: SEC EDGAR 10-K/10-Q retrieval with BM25 + Dense BGE + Cross-Encoder reranker and chunk citations.
-- **Quantitative Risk Engine**: VaR, CVaR, Sharpe, Beta, Maximum Drawdown, and Monte Carlo GBM simulations.
-- **Machine Learning Alpha Prediction (`src/ml/`)**: Supervised feature engineering and model training with TimeSeriesSplit cross-validation.
-- **LangGraph Multi-Agent Debate**: Adversarial Bull vs. Bear debate supervised by an Arbiter.
-- **VectorBT Event-Driven Backtesting**: Simulates historical trading strategies against the S&P 500 benchmark.
-- **FastAPI REST API & Interactive UI**: Real-time analysis, visualization, and backtest reporting.
+
+- **SEC EDGAR XBRL & Hybrid RAG:** Automated CIK resolution and 10-K GAAP metric extraction with SHA-256 citation chunk IDs and BM25 + semantic reranking.
+- **Quantitative Risk Engine:** Historical & parametric 95% VaR, CVaR (Expected Shortfall), Sharpe, Sortino, Beta vs. SPY, Maximum Drawdown, and 60-day Monte Carlo GBM simulations.
+- **ML Alpha & Sentiment Pipelines:** `TimeSeriesSplit` `HistGradientBoostingClassifier` for 5-day directional signals (`src/ml/alpha_model.py`) plus TF-IDF + Logistic Regression sentiment scoring with exponential time-decay weighting (`src/nlp/finbert_sentiment.py`).
+- **LangGraph Adversarial Debate:** Parallel analysis nodes feeding a cyclic Bull vs. Bear debate supervised by an Arbiter for target portfolio allocation sizing.
+- **VectorBT Backtesting:** Historical Dual-MA + RSI crossover strategy benchmarked against the S&P 500 (`SPY`) with equity curves.
+- **Multi-Page Editorial Web Console:** Minimalistic Equity Intelligence Console homepage with dedicated views for **Debate & Risk**, **Filings & NLP**, **Backtest & Trace**, and **System Architecture**.
+
+## Run Locally
+
+```bash
+# 1. Start the FastAPI server & web UI
+.venv/bin/python -m uvicorn src.api.main:app --host 0.0.0.0 --port 8000 --reload
+
+# 2. Run the test suite
+.venv/bin/pytest tests/ -v
+```
+
+Open `http://localhost:8000` for the web console or `http://localhost:8000/docs` for Swagger API docs.
+
+## Deployment (Render Blueprint / Docker)
+
+Deployment is configured via `render.yaml` and `Dockerfile`:
+
+```bash
+docker build -t finagent-2-0 .
+docker run -p 8000:8000 finagent-2-0
+```
