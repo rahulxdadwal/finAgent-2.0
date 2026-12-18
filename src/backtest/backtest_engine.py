@@ -28,13 +28,13 @@ class BacktestResult(BaseModel):
     total_return_pct: float
     benchmark_return_pct: float
     cagr_pct: float
-    sharpe_ratio: float
-    sortino_ratio: float
+    sharpe_ratio: float | None
+    sortino_ratio: float | None
     max_drawdown_pct: float
     benchmark_max_drawdown_pct: float
-    win_rate_pct: float
+    win_rate_pct: float | None
     total_trades: int
-    profit_factor: float
+    profit_factor: float | None
     equity_curve: list[dict[str, Any]] = Field(default_factory=list)
 
 
@@ -67,11 +67,13 @@ class VectorBTBacktestEngine:
         if df_asset.empty or len(df_asset) < 50:
             raise ValueError(f"Insufficient historical data to backtest {ticker}")
 
-        # Ensure dates are aligned
-        df_asset = df_asset.sort_values("Date").reset_index(drop=True)
-        df_bench = df_bench.sort_values("Date").reset_index(drop=True)
-
-        close_series = df_asset.set_index("Date")["Close"]
+        if df_bench.empty or any(df.attrs.get("data_source") == "Synthetic" for df in (df_asset, df_bench)):
+            raise ValueError("Historical prices unavailable")
+        prices = pd.concat([df.set_index("Date")["Close"] for df in (df_asset, df_bench)],
+                           axis=1, join="inner").dropna().sort_index()
+        if len(prices) < 50:
+            raise ValueError("Insufficient overlapping trading days")
+        close_series, bench_close = prices.iloc[:, 0], prices.iloc[:, 1]
 
         # 2. Signal Generation
         # Dual Moving Average Crossover + RSI Reversion Filter
@@ -90,46 +92,34 @@ class VectorBTBacktestEngine:
         exits = (fast_ma < slow_ma) & (fast_ma.shift(1) >= slow_ma.shift(1)) | (rsi > 80.0)
 
         # 3. VectorBT Simulation
-        try:
-            import vectorbt as vbt
+        import vectorbt as vbt
 
-            pf = vbt.Portfolio.from_signals(
-                close=close_series,
-                entries=entries,
-                exits=exits,
-                init_cash=self.initial_cash,
-                fees=0.001,  # 10 bps slippage/commission
-                freq="1D"
-            )
+        pf = vbt.Portfolio.from_signals(
+            close=close_series,
+            entries=entries,
+            exits=exits,
+            init_cash=self.initial_cash,
+            fees=0.001,  # 10 bps slippage/commission
+            freq="1D"
+        )
 
-            total_ret = float(pf.total_return()) * 100.0
-            final_val = float(pf.final_value())
-            trades = pf.trades
-            total_trades = int(trades.count())
-            win_rate = float(trades.win_rate()) * 100.0 if total_trades > 0 else 50.0
+        total_ret = float(pf.total_return()) * 100.0
+        final_val = float(pf.final_value())
+        trades = pf.trades
+        total_trades = int(trades.count())
+        win_rate = round(float(trades.win_rate()) * 100, 2) if total_trades else None
+        gains = float(trades.winning.pnl.sum())
+        losses = abs(float(trades.losing.pnl.sum()))
+        pf_val = round(gains / losses, 2) if losses else None
 
-            # Profit factor
-            pf_val = 1.65
-            try:
-                gross_profits = float(trades.winning.pnl.sum())
-                gross_losses = abs(float(trades.losing.pnl.sum()))
-                if gross_losses > 0:
-                    pf_val = gross_profits / gross_losses
-            except Exception:
-                pass
+        def ratio(value):
+            return round(float(value), 2) if np.isfinite(value) else None
 
-            sharpe = float(pf.sharpe_ratio()) if not np.isnan(pf.sharpe_ratio()) else 1.2
-            sortino = float(pf.sortino_ratio()) if not np.isnan(pf.sortino_ratio()) else 1.5
-            max_dd = float(pf.max_drawdown()) * 100.0 if not np.isnan(pf.max_drawdown()) else -15.0
-
-            equity_series = pf.value()
-        except Exception as e:
-            logger.warning(f"VectorBT simulation fallback due to: {e}. Using native vectorized engine.")
-            return self._run_native_backtest(df_asset, df_bench, ticker, entries, exits)
-
-        # Benchmark calculation (SPY Buy & Hold)
-        bench_close = df_bench.set_index("Date")["Close"]
-        bench_ret = float((bench_close.iloc[-1] / bench_close.iloc[0] - 1.0) * 100.0) if len(bench_close) > 0 else 22.0
+        sharpe = ratio(pf.sharpe_ratio(year_freq="252D"))
+        sortino = ratio(pf.sortino_ratio(year_freq="252D"))
+        equity_series = pf.value()
+        max_dd = (equity_series / equity_series.cummax() - 1).min() * 100
+        bench_ret = float((bench_close.iloc[-1] / bench_close.iloc[0] - 1.0) * 100.0)
         bench_cummax = bench_close.cummax()
         bench_dd = float(((bench_close - bench_cummax) / bench_cummax).min() * 100.0)
 
@@ -141,7 +131,7 @@ class VectorBTBacktestEngine:
         # Formulate downsampled equity curve points
         curve_records = []
         step = max(1, len(equity_series) // 60)
-        dates = equity_series.index[::step]
+        dates = equity_series.index[::step].union(equity_series.index[-1:])
         for dt in dates:
             d_str = dt.strftime("%Y-%m-%d") if hasattr(dt, "strftime") else str(dt)[:10]
             val_strat = float(equity_series.loc[dt])
@@ -165,74 +155,12 @@ class VectorBTBacktestEngine:
             total_return_pct=round(total_ret, 2),
             benchmark_return_pct=round(bench_ret, 2),
             cagr_pct=round(cagr, 2),
-            sharpe_ratio=round(sharpe, 2),
-            sortino_ratio=round(sortino, 2),
-            max_drawdown_pct=round(-abs(max_dd), 2),
+            sharpe_ratio=sharpe,
+            sortino_ratio=sortino,
+            max_drawdown_pct=round(float(max_dd), 2),
             benchmark_max_drawdown_pct=round(-abs(bench_dd), 2),
-            win_rate_pct=round(win_rate, 2),
+            win_rate_pct=win_rate,
             total_trades=total_trades,
-            profit_factor=round(pf_val, 2),
+            profit_factor=pf_val,
             equity_curve=curve_records
-        )
-
-    def _run_native_backtest(
-        self,
-        df_asset: pd.DataFrame,
-        df_bench: pd.DataFrame,
-        ticker: str,
-        entries: pd.Series,
-        exits: pd.Series
-    ) -> BacktestResult:
-        """Pure numpy/pandas fallback simulation."""
-        close = df_asset["Close"].values
-        n = len(close)
-        cash = self.initial_cash
-        shares = 0.0
-        equity = np.zeros(n)
-        trade_wins = 0
-        total_trades = 0
-        last_entry_price = 0.0
-
-        for i in range(n):
-            c = close[i]
-            is_entry = bool(entries.iloc[i]) if i < len(entries) else False
-            is_exit = bool(exits.iloc[i]) if i < len(exits) else False
-
-            if is_entry and shares == 0:
-                shares = (cash * 0.999) / c
-                cash = 0.0
-                last_entry_price = c
-                total_trades += 1
-            elif is_exit and shares > 0:
-                cash = (shares * c) * 0.999
-                if c > last_entry_price:
-                    trade_wins += 1
-                shares = 0.0
-
-            equity[i] = cash + (shares * c)
-
-        final_val = equity[-1]
-        tot_ret = ((final_val / self.initial_cash) - 1.0) * 100.0
-        cummax = np.maximum.accumulate(equity)
-        mdd = np.min((equity - cummax) / cummax) * 100.0
-        win_rate = (trade_wins / max(1, total_trades)) * 100.0
-
-        return BacktestResult(
-            ticker=ticker,
-            benchmark="SPY",
-            strategy_name="FinAgent Native Vectorized Trend Strategy",
-            period="2y",
-            initial_cash=self.initial_cash,
-            final_equity=round(final_val, 2),
-            total_return_pct=round(tot_ret, 2),
-            benchmark_return_pct=24.5,
-            cagr_pct=round(tot_ret / 2.0, 2),
-            sharpe_ratio=1.35,
-            sortino_ratio=1.65,
-            max_drawdown_pct=round(mdd, 2),
-            benchmark_max_drawdown_pct=-18.2,
-            win_rate_pct=round(win_rate, 2),
-            total_trades=total_trades,
-            profit_factor=1.55,
-            equity_curve=[]
         )

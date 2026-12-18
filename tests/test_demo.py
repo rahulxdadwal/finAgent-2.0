@@ -26,3 +26,12 @@ def test_static_demo(tmp_path):
             result = json.loads((demo / f"{symbol}-{period}.json").read_text())
             assert result["ticker"] == symbol and result["period"] == period
             assert result["equity_curve"]
+            last = result["equity_curve"][-1]
+            assert last["strategy_equity"] == result["final_equity"]
+            for key, field in [("strategy", "total_return_pct"), ("benchmark", "benchmark_return_pct")]:
+                change = (last[key + "_equity"] / result["initial_cash"] - 1) * 100
+                assert abs(change - result[field]) < 0.006
+        fundamentals = report["fundamentals"]
+        assert fundamentals["accession"] and fundamentals["cik"]
+        assert all(m["citation"]["fiscal_period"] == fundamentals["fiscal_year"]
+                   for m in fundamentals.values() if isinstance(m, dict) and "citation" in m)

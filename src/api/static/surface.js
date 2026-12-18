@@ -105,7 +105,12 @@ function terrain(canvas, data, selected, mode, accent) {
           pt(0, 0),
           ...days
             .slice(0, selected)
-            .map((d, i) => pt((i + 1) / 60, d.sample[j])),
+            .map((d, i) =>
+              pt(
+                (i + 1) / 60,
+                j === 500 ? (d.sample[499] + d.sample[500]) / 2 : d.sample[j],
+              ),
+            ),
         ],
         (light ? "rgba(8,27,93," : "rgba(190,239,255,") + q + ")",
         j === 500 ? 2 : 1,
@@ -214,7 +219,7 @@ function terrain(canvas, data, selected, mode, accent) {
   }
   const d = days[selected - 1],
     t = selected / 60,
-    median = d.sample[500],
+    median = (d.sample[499] + d.sample[500]) / 2,
     idx = Math.round(160 + ((median - mu * t) * 160) / (vol * 3)),
     p = pts[selected - 1][idx];
   const tx = mobile ? W * 0.285 : W * 0.245,
