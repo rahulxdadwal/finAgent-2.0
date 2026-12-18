@@ -93,7 +93,8 @@ class QuantitativeRiskEngine:
             annual_drift=float(mean_ret * 252.0),
             annual_volatility=float(daily_vol * np.sqrt(252.0)),
             projection_days=projection_days,
-            num_simulations=simulations
+            num_simulations=simulations,
+            sample_paths_count=min(1000, simulations)
         )
 
         return QuantRiskReport(

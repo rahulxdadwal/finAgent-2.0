@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Any, Literal
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -28,6 +29,8 @@ app = FastAPI(
     version=settings.VERSION,
     description="Enterprise-grade Multi-Agent Financial Research, Risk Evaluation, and Algorithmic Backtesting Platform."
 )
+
+app.add_middleware(GZipMiddleware, minimum_size=4096)
 
 # CORS
 app.add_middleware(
