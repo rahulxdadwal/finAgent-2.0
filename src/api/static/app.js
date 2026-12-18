@@ -361,6 +361,7 @@ function overview() {
     state.risk.toLowerCase() +
     " risk. The five-day signal is " +
     (v.ml_direction_prediction || "neutral")
+      .replace(/_(UP|DOWN)$/, "")
       .replaceAll("_", " ")
       .toLowerCase() +
     ".";

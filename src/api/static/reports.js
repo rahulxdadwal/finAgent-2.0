@@ -206,7 +206,12 @@ function filings() {
                   currency: "USD",
                   notation: "compact",
                 }).format(m.value)
-              : m.value + (m.unit === "percentage" ? "%" : "×");
+              : m.value +
+                (m.unit === "percentage"
+                  ? "%"
+                  : m.unit === "ratio"
+                    ? "×"
+                    : " " + m.unit);
         return (
           "<details><summary>" +
           esc(m.name) +
