@@ -944,3 +944,43 @@ summary {
     right: -5%;
   }
 }
+.waiting {
+  min-height: 56vh;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 24px;
+  color: var(--soft);
+  font-size: 19px;
+}
+.source {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--soft);
+  margin: -12px 0 18px;
+}
+.long {
+  font-size: clamp(64px, 6.4vw, 116px);
+}
+.split {
+  overflow-wrap: anywhere;
+}
+.split li {
+  color: #bbc2cf;
+  line-height: 1.65;
+  margin: 9px 0;
+}
+.turns {
+  flex-wrap: wrap;
+}
+@media (max-width: 780px) {
+  .insight h1.long {
+    font-size: clamp(41px, 10vw, 66px);
+  }
+  .source {
+    margin-top: 0;
+  }
+  .strip {
+    padding-bottom: 40px;
+  }
+}
