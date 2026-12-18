@@ -4,7 +4,8 @@ FinAgent 2.0 is a multi-agent financial research, quantitative risk evaluation, 
 
 ## Live Deployment
 
-- **Live Web Console (UI):** https://finagent-2-0.onrender.com
+- **[Cached demo](https://rahulxdadwal.github.io/finAgent-2.0/)** opens independently of the API.
+- **API-backed console:** https://finagent-2-0.onrender.com
 - **Interactive API Docs (Swagger):** https://finagent-2-0.onrender.com/docs
 - **Health Check Endpoint:** https://finagent-2-0.onrender.com/health
 - **GitHub Repository:** https://github.com/rahulxdadwal/finAgent-2.0
@@ -22,7 +23,11 @@ FinAgent 2.0 is a multi-agent financial research, quantitative risk evaluation, 
 
 ## Using the console
 
-Press **⌘K** or **Ctrl+K** to search for a company or enter a ticker. Choose a horizon, risk profile and debate length, then select **Run analysis**. The browser reuses the latest matching report for up to ten minutes within the same tab. Run analysis again to bypass that browser cache.
+The six watchlist symbols open dated reports with a 12-month horizon, moderate risk and two debate rounds. Watchlist charts and the one-, two- and five-year demo backtests are also snapshots. No running backend is needed to explore them. Fresh requests use Render on GitHub Pages and the local API when served by FastAPI. If the API fails, the console labels the fallback or offers the default demo for custom settings.
+
+Snapshots are updated manually. With the local API running on port 8000, run `python scripts/cache_reports.py 8000` to refresh from the backend. Review the public data and run `python -m pytest -q`. Use `python scripts/build_demo.py build/site` with an empty destination and publish only the contents of that directory at the root of the `gh-pages` branch.
+
+Press **⌘K** or **Ctrl+K** to search for a company or enter a ticker. Choose a horizon, risk profile and debate length, then select **Run fresh analysis**. The browser reuses the latest matching report for up to ten minutes within the same tab. Run analysis again to bypass that browser cache.
 
 Drag the timeline or press Play to inspect the forecast. Each ridge shows the relative density of simulated returns on one day, normalized to that day's peak. Use the chart menu to switch to individual paths. The backtest evaluates an independent trading strategy.
 
