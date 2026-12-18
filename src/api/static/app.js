@@ -23,7 +23,7 @@ const state = { ticker: sym };
 for (let [k, o] of Object.entries(options))
   state[k] = o.includes(params.get(k)) ? params.get(k) : o[0];
 const url = (p, x = {}) =>
-  "/static/" + p + ".html?" + new URLSearchParams({ ...state, ...x });
+  assets.href + p + ".html?" + new URLSearchParams({ ...state, ...x });
 const navs = {
   index: "Research",
   debate: "Debate & risk",
@@ -97,7 +97,7 @@ const toolbar =
     .join("") +
   '<button class="run" onclick="run()">' +
   i("play") +
-  "Run analysis</button></div></div>";
+  "Run fresh analysis</button></div></div>";
 function mini(k) {
   return (
     '<a data-symbol="' +
@@ -393,27 +393,90 @@ async function init() {
   content.innerHTML =
     "<main>" +
     toolbar +
-    '<div id="view" aria-live="polite"><div class="waiting" role="status">Analyzing ' +
+    '<div id="view" aria-live="polite"><div class="waiting" role="status">Loading ' +
     sym +
     "…</div></div>" +
     strip +
     "</main>";
   const view = document.querySelector("#view");
+  document.querySelectorAll(".quote").forEach(drawQuote);
+  const refresh = params.has("refresh");
+  const demoLink = url("index", {
+    ticker: keys.includes(sym) ? sym : "AAPL",
+    months: "12",
+    rounds: "2",
+    risk: "Moderate",
+    demo: 1,
+  });
+  const fallback =
+    '<a class="read" href="' +
+    demoLink +
+    '">Open cached ' +
+    (keys.includes(sym) ? sym : "AAPL") +
+    " demo · Default settings</a>";
+  const match =
+    keys.includes(sym) &&
+    state.months === "12" &&
+    state.risk === "Moderate" &&
+    state.rounds === "2";
+  if (refresh || !match)
+    view.querySelector(".waiting").insertAdjacentHTML("beforeend", fallback);
   try {
-    const refresh = params.has("refresh");
+    let warning = "";
     if (refresh) history.replaceState(null, "", url("index"));
-    report = await reportFor(state, refresh);
+    try {
+      report =
+        params.has("demo") && match
+          ? await snapshot(sym)
+          : await reportFor(state, refresh);
+    } catch (error) {
+      if (!refresh || !match) throw error;
+      report = await snapshot(sym);
+      warning = "Fresh analysis unavailable. Showing the cached report.";
+    }
+    if (report.generated_at && (params.has("demo") || warning)) {
+      try {
+        sessionStorage.removeItem("research");
+      } catch {}
+    }
     rounds = [...new Set(report.debate_history.map((t) => t.round_number))];
     if (page === "index" || page === "debate")
       data = distribution(report.risk_metrics.monte_carlo);
-    if (page === "backtest")
-      backtest = await request("backtest", {
-        ticker: sym,
-        period: state.years + "y",
-      });
+    let cachedBacktest = false;
+    if (page === "backtest") {
+      if (report.generated_at) {
+        backtest = await snapshot(sym + "-" + state.years + "y");
+        cachedBacktest = true;
+      } else {
+        try {
+          backtest = await request("backtest", {
+            ticker: sym,
+            period: state.years + "y",
+          });
+        } catch (error) {
+          if (!keys.includes(sym)) throw error;
+          backtest = await snapshot(sym + "-" + state.years + "y");
+          cachedBacktest = true;
+        }
+      }
+    }
+    const cached = Boolean(report.generated_at);
+    const label = cached
+      ? "Cached demo · " +
+        new Date(report.generated_at).toLocaleDateString("en-GB", {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+        })
+      : "API report";
+    document.querySelector(".tools small").textContent = label;
     view.innerHTML =
+      (warning ? '<p class="notice" role="status">' + warning + "</p>" : "") +
       (page === "index" ? overview() : details()) +
-      '<div class="source">Research only · Prices: ' +
+      '<div class="source">' +
+      esc(label) +
+      (cachedBacktest && !cached ? " · Cached backtest" : "") +
+      " · Research only · Prices: " +
       esc(report.risk_metrics.market_source) +
       " · Results may include simulated inputs</div>";
     canvas = document.querySelector("canvas");
@@ -423,10 +486,11 @@ async function init() {
     view.innerHTML =
       '<div class="waiting">Could not load ' +
       sym +
-      '. Check the symbol or try again.<button class="read" onclick="location.reload()">Retry ' +
+      '. Check the symbol or try again.<button class="read" onclick="run()">Retry ' +
       arrow +
-      "</button></div>";
+      "</button>" +
+      fallback +
+      "</div>";
   }
-  for (const el of document.querySelectorAll(".quote")) await drawQuote(el);
 }
 init();
