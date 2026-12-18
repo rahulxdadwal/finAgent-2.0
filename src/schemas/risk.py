@@ -24,6 +24,7 @@ class MonteCarloSimulationResult(BaseModel):
 class QuantRiskReport(BaseModel):
     """Deterministic mathematical risk computation report."""
     ticker: str
+    market_source: str = "Unknown"
     annualized_volatility: float = Field(description="Annualized historical volatility (sigma)")
     var_95_historical: float = Field(description="1-day 95% Historical Value-at-Risk (%)")
     var_95_parametric: float = Field(description="1-day 95% Parametric Value-at-Risk (%)")

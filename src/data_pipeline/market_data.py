@@ -32,7 +32,7 @@ class MarketDataFetcher:
         if not force_refresh and cache_path.exists():
             try:
                 df = pd.read_parquet(cache_path)
-                if not df.empty:
+                if not df.empty and "data_source" in df.attrs:
                     return df
             except Exception as e:
                 logger.warning(f"Failed to read cached parquet for {ticker}: {e}")
@@ -41,6 +41,7 @@ class MarketDataFetcher:
             logger.info(f"Downloading market data for {ticker} (period={period}, interval={interval})")
             t = yf.Ticker(ticker)
             df = t.history(period=period, interval=interval)
+            df.attrs["data_source"] = "Yahoo Finance"
             if df.empty:
                 logger.warning(f"yfinance returned empty dataframe for {ticker}, synthesizing realistic sample.")
                 df = self._generate_synthetic_ohlcv(ticker, days=504)
@@ -94,7 +95,7 @@ class MarketDataFetcher:
         open_p = low + (high - low) * np.random.uniform(0.2, 0.8, size=days)
         volume = np.random.randint(25_000_000, 75_000_000, size=days)
 
-        return pd.DataFrame({
+        result = pd.DataFrame({
             "Date": dates,
             "Open": open_p,
             "High": high,
@@ -102,3 +103,5 @@ class MarketDataFetcher:
             "Close": price_series,
             "Volume": volume
         })
+        result.attrs["data_source"] = "Synthetic"
+        return result

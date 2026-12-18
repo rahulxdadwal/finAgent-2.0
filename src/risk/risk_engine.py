@@ -98,6 +98,7 @@ class QuantitativeRiskEngine:
         )
 
         return QuantRiskReport(
+            market_source=df.attrs.get("data_source", "Unknown"),
             ticker=ticker,
             annualized_volatility=annualized_vol,
             var_95_historical=var_95_hist,
