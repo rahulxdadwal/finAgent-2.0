@@ -85,7 +85,7 @@ function casebook(j) {
         Math.round(x.conviction_score * 100) +
         "%</h3><p>" +
         esc(x.thesis_title) +
-        "</p><ul>" +
+        "</p><details><summary>Evidence and rebuttals</summary><ul>" +
         [
           ...x.upside_downside_catalysts,
           ...x.counter_arguments,
@@ -93,7 +93,7 @@ function casebook(j) {
         ]
           .map((v) => "<li>" + esc(v) + "</li>")
           .join("") +
-        "</ul>",
+        "</ul></details>",
     )
     .join("");
 }
@@ -109,7 +109,18 @@ function details() {
       v = report.final_verdict;
     eyebrow = "Debate & risk";
     title = "Investment case";
-    lead = esc(v.synthesis_summary);
+    lead =
+      esc(
+        v.action
+          .toLowerCase()
+          .replace("_", " ")
+          .replace(/^./, (c) => c.toUpperCase()),
+      ) +
+      " with " +
+      Math.round(v.confidence_score * 100) +
+      "% model confidence over " +
+      state.months +
+      " months.";
     left =
       '<div class="flex turns">' +
       rounds
@@ -126,9 +137,11 @@ function details() {
         .join("") +
       '</div><div id="cases">' +
       casebook(0) +
-      "</div><h3>What to monitor</h3><ul>" +
+      "</div><details><summary>Model rationale</summary><p>" +
+      esc(v.synthesis_summary) +
+      "</p></details><details><summary>What to monitor</summary><ul>" +
       v.key_risks_to_monitor.map((x) => "<li>" + esc(x) + "</li>").join("") +
-      "</ul>";
+      "</ul></details>";
     right =
       '<h2>60-day scenarios</h2><div class="distribution">' +
       histogram(data.days.at(-1).sample) +
@@ -138,6 +151,9 @@ function details() {
         ["Median price", "$" + m.median_terminal_price],
         ["95th percentile", "$" + m.percentile_95th],
         ["Probability of gain", Math.round(m.prob_positive_return * 100) + "%"],
+      ]) +
+      "<details><summary>Risk metrics</summary>" +
+      rows([
         ["Daily VaR (95%)", r.var_95_historical + "%"],
         ["Expected shortfall", r.cvar_95 + "%"],
         ["Annual volatility", r.annualized_volatility + "%"],
@@ -146,7 +162,8 @@ function details() {
         ["Correlation", r.correlation_spy],
         ["Sharpe ratio", r.sharpe_ratio],
         ["Sortino ratio", r.sortino_ratio],
-      ]);
+      ]) +
+      "</details>";
   }
   if (page === "filings") ({ left, right, title, eyebrow, lead } = filings());
   if (page === "backtest")
@@ -174,13 +191,7 @@ function details() {
     right = '<div id="process">' + processView(0) + "</div>";
   }
   return (
-    '<div class="detail"><a class="read" href="' +
-    url("index") +
-    '">' +
-    i("arrow-left") +
-    ' Research</a><div class="lead"><div><div class="eyebrow">' +
-    eyebrow +
-    "</div><h1>" +
+    '<div class="detail"><div class="lead"><div><h1>' +
     title +
     "</h1></div><p>" +
     lead +
@@ -257,7 +268,7 @@ function filings() {
   return {
     left,
     right,
-    title: "Annual results",
+    title: "Annual results " + esc(f.fiscal_year),
     eyebrow: "Filings · " + esc(f.fiscal_year),
     lead: esc(f.valuation_commentary),
   };
