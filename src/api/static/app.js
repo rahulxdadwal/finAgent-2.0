@@ -42,47 +42,15 @@ const arrow = i("arrow-up-right");
 const name =
   ["NVIDIA", "Apple Inc.", "Microsoft", "Tesla", "Amazon", "Alphabet"][n] ||
   sym;
-const accents = {
-  citrus: "Petrol and lime",
-  ember: "Plum and apricot",
-  ice: "Ivory and cobalt",
-};
-let accent = params.get("accent");
-if (!Object.hasOwn(accents, accent)) {
-  try {
-    accent = localStorage.getItem("finagent-accent");
-  } catch {}
-}
-if (!Object.hasOwn(accents, accent)) accent = "ice";
-document.documentElement.dataset.accent = accent;
-if (params.get("accent") === accent) {
-  try {
-    localStorage.setItem("finagent-accent", accent);
-  } catch {}
-}
-function palette() {
-  return (
-    '<div class="palette" role="group" aria-label="Color scheme">' +
-    Object.entries(accents)
-      .map(
-        ([key, label]) =>
-          `<button data-tone="${key}" title="${label}" aria-label="${label}" aria-pressed="${key === accent}" onclick="chooseAccent(this.dataset.tone)"></button>`,
-      )
-      .join("") +
-    "</div>"
-  );
-}
-function chooseAccent(tone) {
-  accent = tone;
-  document.documentElement.dataset.accent = tone;
+function toggleTheme() {
+  const next =
+    document.documentElement.dataset.accent === "ice" ? "midnight" : "ice";
+  setTheme(next);
   document
-    .querySelectorAll("[data-tone]")
-    .forEach((b) => b.setAttribute("aria-pressed", b.dataset.tone === tone));
-  try {
-    localStorage.setItem("finagent-accent", tone);
-  } catch {}
-  let link = new URL(location.href);
-  link.searchParams.set("accent", tone);
+    .querySelector(".theme")
+    .setAttribute("aria-pressed", next === "midnight");
+  const link = new URL(location.href);
+  link.searchParams.delete("theme");
   history.replaceState(null, "", link);
   paint();
 }
@@ -90,7 +58,7 @@ document.title = name + " · " + navs[page] + " · FinAgent";
 document.querySelector("header").innerHTML =
   '<a class="brand" href="' +
   url("index") +
-  '"><svg viewBox="0 0 36 36" fill="currentColor" aria-hidden="true"><path d="M3 33V13C3 7 7 3 13 3H35L29 10H15C12 10 10 12 10 15V26ZM13 32V16Q13 13 16 13H28L22 20H20V25Z"/></svg>FinAgent</a><nav aria-label="Workspace">' +
+  '"><svg viewBox="0 0 36 32" fill="currentColor"><path d="M0 30 12 2h7L7 30zm10 0L22 2h7L17 30zm13-8 8.5-20H36L27 22z"/></svg>FinAgent</a><nav aria-label="Workspace">' +
   Object.entries(navs)
     .map(
       ([k, x]) =>
@@ -104,11 +72,15 @@ document.querySelector("header").innerHTML =
     )
     .join("") +
   '</nav><div class="tools">' +
+  `<button class="theme" aria-label="Dark mode" title="Toggle dark mode" aria-pressed="${document.documentElement.dataset.accent === "midnight"}" onclick="toggleTheme()">
+  <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7">
+  <path class="moon" d="M20.7 13.2A9 9 0 0 1 10.8 3.3a9 9 0 1 0 9.9 9.9Z"/>
+  <g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g></svg></button>` +
   (page === "architecture"
     ? '<button onclick="search()">Find company</button>'
-    : '<button class="settings" onclick="configure(0)">' +
+    : '<button class="settings" aria-label="Analysis settings" onclick="configure(0)">' +
       i("sliders-horizontal") +
-      "Analysis settings</button>") +
+      "<span>Analysis settings</span></button>") +
   `<button class="menu" aria-label="Menu" aria-expanded="false" onclick="this.setAttribute('aria-expanded',document.querySelector('nav').classList.toggle('open'))">` +
   i("menu") +
   "</button></div>";
@@ -486,7 +458,7 @@ async function init() {
     view.innerHTML =
       (warning ? '<p class="notice" role="status">' + warning + "</p>" : "") +
       (page === "index" ? overview() : details()) +
-      `<footer class="source"><span>${esc(label)}${cachedBacktest && !cached ? " (cached backtest)" : ""}</span><span>${page === "backtest" ? `${state.years}-year backtest vs ${esc(backtest.benchmark)}` : `${state.months} months, ${state.risk.toLowerCase()} risk`}</span>${palette()}<button onclick="sources()">Data sources</button></footer>`;
+      `<footer class="source"><span>${esc(label)}${cachedBacktest && !cached ? " (cached backtest)" : ""}</span><span>${page === "backtest" ? `${state.years}-year backtest vs ${esc(backtest.benchmark)}` : `${state.months} months, ${state.risk.toLowerCase()} risk`}</span><button onclick="sources()">Data sources</button></footer>`;
     canvas = document.querySelector("canvas");
     if (canvas) bindChart();
     if (page === "backtest") bindPerformance();

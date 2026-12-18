@@ -6,8 +6,10 @@ from scripts.build_demo import build
 
 def test_static_demo(tmp_path):
     build(tmp_path)
+    assert (tmp_path / "theme.js").is_file()
     for page in ("index", "architecture", "backtest", "debate", "filings"):
         html = (tmp_path / f"{page}.html").read_text()
+        assert html.index('src="./theme.js"') < html.index('href="./style.css"')
         assert 'src="./api.js"' in html
         assert '"/static/' not in html
     demo = tmp_path / "demo"

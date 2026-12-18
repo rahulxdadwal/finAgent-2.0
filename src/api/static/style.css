@@ -1010,26 +1010,17 @@ button.read,
   --ice-border: #cccac0;
   --ice-soft: #4c586c;
   --ice-benchmark: #667082;
-  --citrus-bg: #073232;
-  --citrus-fg: #f0fff6;
-  --citrus-header: #062929;
-  --citrus-nav-rail: #103e3c;
-  --citrus-nav-hover: #19504b;
-  --citrus-border: #2b5856;
-  --citrus-soft: #b0cdca;
-  --citrus-series: #90dfff;
-  --citrus-benchmark: #8ba9ad;
-  --ember: #ffa365;
-  --citrus: #d1fa65;
   --ice: #244ad6;
-  --accent: var(--ember);
-  --bg: #281a2e;
-  --header: #211527;
-  --nav-rail: #35243c;
-  --nav-hover: #4a3252;
-  --border: #57415f;
-  --soft: #cdbfd3;
-  --fg: #fff7ed;
+  --accent: #97c4ff;
+  --bg: #070a10;
+  --header: var(--bg);
+  --nav-rail: #10141e;
+  --nav-hover: #1c2432;
+  --border: #282e39;
+  --soft: #a3abba;
+  --fg: #f5f6fb;
+  --series: #97c4ff;
+  --benchmark: #a3abba;
   --line: var(--border);
   --copy: var(--soft);
   --nav-ink: var(--soft);
@@ -1044,8 +1035,6 @@ button.read,
   --tone-26: var(--header);
   --tone-27: var(--fg);
   --tone-30: var(--nav-rail);
-  --series: #9cd6ff;
-  --benchmark: #a99caf;
 }
 :root[data-accent="ice"] {
   color-scheme: light;
@@ -1060,21 +1049,9 @@ button.read,
   --series: var(--ice);
   --benchmark: var(--ice-benchmark);
 }
-:root[data-accent="citrus"] {
-  --accent: var(--citrus);
-  --bg: var(--citrus-bg);
-  --fg: var(--citrus-fg);
-  --header: var(--citrus-header);
-  --nav-rail: var(--citrus-nav-rail);
-  --nav-hover: var(--citrus-nav-hover);
-  --border: var(--citrus-border);
-  --soft: var(--citrus-soft);
-  --series: var(--citrus-series);
-  --benchmark: var(--citrus-benchmark);
-}
 header {
   background: var(--header);
-  height: 76px;
+  height: 88px;
   border-color: var(--border);
 }
 .brand svg,
@@ -1089,50 +1066,44 @@ header {
   color: var(--fg);
 }
 .settings {
-  border: 0;
-  border-radius: 0;
-  padding: 0 0 0 20px;
-  position: relative;
+  border-color: var(--border);
+  border-radius: 10px;
+  min-height: 44px;
 }
-.settings:before {
-  content: "";
-  position: absolute;
-  left: 0;
-  height: 22px;
-  border-left: 1px solid var(--line);
-}
-.settings:hover {
-  color: var(--accent);
-}
-.brand {
-  font: normal 32px/1 var(--display);
-  letter-spacing: -0.035em;
-}
-.brand svg {
-  width: 29px;
-}
-@media (max-width: 480px) {
-  .brand {
-    font-size: 26px;
-  }
-  .settings:before {
-    display: none;
-  }
-}
+.settings:hover,
 .expand:hover {
   background: var(--nav-hover);
   color: var(--fg);
 }
-nav a:hover,
-nav a.active {
-  color: var(--accent);
+nav {
+  background: var(--nav-rail);
+  border: 1px solid var(--border);
+  padding: 4px;
+  gap: 4px;
+  border-radius: 14px;
+  height: auto;
 }
-nav a.active {
-  font-weight: 600;
+nav a {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 16px;
+  height: 38px;
+  color: var(--nav-ink);
+  font-weight: 500;
+  font-size: 13px;
+  border-radius: 10px;
 }
-nav .active:after {
-  background: var(--accent);
+nav .lucide {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.8;
 }
+nav a:hover {
+  color: var(--fg);
+  background: var(--nav-hover);
+}
+nav a.active,
 .timeline button,
 .run {
   background: var(--accent);
@@ -1140,7 +1111,9 @@ nav .active:after {
   border-color: transparent;
   font-weight: 600;
 }
-
+nav .active:after {
+  display: none;
+}
 .run:hover,
 .timeline button:hover {
   background: var(--fg);
@@ -1204,39 +1177,6 @@ input[type="range"]:focus-visible {
   padding: 12px 0;
   border-color: var(--border);
 }
-.palette {
-  display: flex;
-  align-items: center;
-  margin-left: auto;
-}
-.source button {
-  margin-left: 0;
-}
-.palette button {
-  height: 36px;
-  width: 32px;
-  justify-content: center;
-}
-.palette button:before {
-  content: "";
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--swatch);
-}
-.palette button[aria-pressed="true"]:before {
-  outline: 1px solid var(--swatch);
-  outline-offset: 3px;
-}
-.palette button[data-tone="ember"] {
-  --swatch: var(--ember);
-}
-.palette button[data-tone="ice"] {
-  --swatch: var(--ice);
-}
-.palette button[data-tone="citrus"] {
-  --swatch: var(--citrus);
-}
 dialog {
   border-radius: 16px;
   border-color: var(--border);
@@ -1251,6 +1191,14 @@ dialog .run {
 ::selection {
   background: var(--accent);
   color: var(--bg);
+}
+@media (min-width: 961px) and (max-width: 1180px) {
+  nav a {
+    padding: 0 12px;
+  }
+  nav .lucide {
+    display: none;
+  }
 }
 @media (max-width: 960px) {
   header {
@@ -1270,8 +1218,8 @@ dialog .run {
     height: 44px;
     padding: 0 12px;
   }
-  nav a.active {
-    background: var(--header);
+  nav .lucide {
+    display: block;
   }
   .menu[aria-expanded="true"] {
     color: var(--accent);
@@ -1291,29 +1239,59 @@ dialog .run {
   .source > button {
     justify-self: end;
   }
-  .palette {
-    grid-column: 2;
-    grid-row: 1;
+}
+.tools {
+  gap: 12px;
+}
+.theme {
+  width: 40px;
+  height: 40px;
+  justify-content: center;
+  border-radius: 50%;
+}
+.theme:hover {
+  background: var(--nav-hover);
+}
+.theme svg {
+  width: 20px;
+  height: 20px;
+}
+.theme[aria-pressed="false"] .sun,
+.theme[aria-pressed="true"] .moon {
+  display: none;
+}
+@media (min-width: 961px) and (max-width: 1100px) {
+  nav a {
+    padding: 0 9px;
+  }
+  .tools {
+    gap: 4px;
+  }
+  .settings {
+    padding: 0 8px;
   }
 }
-@media (max-width: 480px) {
-  .settings {
-    font-size: 12px;
-    min-height: 36px;
+@media (max-width: 540px) {
+  .settings span {
+    display: none;
+  }
+  .tools .settings {
+    padding: 0;
+    justify-content: center;
+    width: 40px;
+    border: none;
+  }
+  .tools .settings .lucide {
+    display: block;
+    width: 19px;
+    height: 19px;
+  }
+  .tools {
+    gap: 4px;
   }
   .source {
     font-size: 11px;
   }
-  .palette button {
-    width: 32px;
-  }
-}
-
-.palette button:before {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg) 32%, transparent);
-}
-.palette button[aria-pressed="true"]:before {
-  outline-color: var(--fg);
 }
 dialog {
   color: var(--fg);
