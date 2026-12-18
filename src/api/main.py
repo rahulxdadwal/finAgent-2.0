@@ -164,3 +164,17 @@ if __name__ == "__main__":
     import uvicorn
     port = int(os.environ.get("PORT", settings.API_PORT))
     uvicorn.run("src.api.main:app", host="0.0.0.0", port=port, reload=settings.DEBUG)
+
+
+@app.get("/api/quotes/{ticker}")
+def quote_history(ticker: Literal["AAPL", "NVDA", "MSFT", "TSLA", "AMZN", "GOOGL"]):
+    """Recent closes for the console watchlist, including source and cutoff."""
+    history = risk_engine.market_fetcher.fetch_ohlcv(ticker)
+    closes = history.dropna(subset=["Close"]).tail(46)
+    if len(closes) < 2:
+        raise HTTPException(status_code=503, detail="Quote history unavailable")
+    return {
+        "source": history.attrs.get("data_source", "Unknown"),
+        "as_of": closes["Date"].iloc[-1].date().isoformat(),
+        "closes": closes["Close"].round(4).tolist(),
+    }
