@@ -191,3 +191,69 @@ function details() {
     "</section></div></div>"
   );
 }
+function filings() {
+  const f = report.fundamentals,
+    s = report.sentiment;
+  const left =
+    "<h2>Financial statements</h2>" +
+    [f.revenue_growth, f.ebitda_margin, f.debt_to_equity, f.free_cash_flow]
+      .map((m) => {
+        const c = m.citation,
+          val =
+            m.unit === "USD"
+              ? new Intl.NumberFormat("en-US", {
+                  style: "currency",
+                  currency: "USD",
+                  notation: "compact",
+                }).format(m.value)
+              : m.value + (m.unit === "percentage" ? "%" : "×");
+        return (
+          "<details><summary>" +
+          esc(m.name) +
+          " · " +
+          esc(val) +
+          "</summary><p>" +
+          [
+            c.filing_type,
+            c.fiscal_period,
+            c.section,
+            c.verbatim_excerpt,
+            c.chunk_id,
+          ]
+            .map(esc)
+            .join("<br>") +
+          "</p></details>"
+        );
+      })
+      .join("");
+  const right =
+    "<h2>News sentiment</h2>" +
+    rows([
+      ["Signal", esc(s.sentiment_label)],
+      ["Score", s.composite_sentiment_score],
+      ["Bullish", s.bullish_percentage + "%"],
+      ["Neutral", s.neutral_percentage + "%"],
+      ["Bearish", s.bearish_percentage + "%"],
+    ]) +
+    s.sample_news
+      .map(
+        (x) =>
+          "<h3>" +
+          esc(x.headline) +
+          "</h3><p>" +
+          esc(x.source) +
+          " · " +
+          x.sentiment_score +
+          " · Weight " +
+          Math.round(x.time_decay_weight * 100) +
+          "%</p>",
+      )
+      .join("");
+  return {
+    left,
+    right,
+    title: "Annual results",
+    eyebrow: "Filings · " + esc(f.fiscal_year),
+    lead: esc(f.valuation_commentary),
+  };
+}
