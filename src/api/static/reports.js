@@ -69,7 +69,7 @@ function histogram(a) {
         '<span style="height:' +
         (100 * v) / Math.max(...counts) +
         "%;background:" +
-        (j < 35 ? "#556580" : "#8fc8ff") +
+        (j < 35 ? "var(--benchmark)" : "var(--series)") +
         '"></span>',
     )
     .join("");
@@ -313,8 +313,8 @@ function performanceView() {
       )
       .join("") +
     '</select></div><svg class="chart" viewBox="0 0 240 100" preserveAspectRatio="none">' +
-    line(y, "#7b869a") +
-    line(x, "#92ccff") +
+    line(y, "var(--benchmark)") +
+    line(x, "var(--series)") +
     '</svg><div class="between">' +
     esc(pts[0]?.date) +
     "<span>" +

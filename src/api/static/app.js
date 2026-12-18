@@ -42,11 +42,57 @@ const arrow = i("arrow-up-right");
 const name =
   ["NVIDIA", "Apple Inc.", "Microsoft", "Tesla", "Amazon", "Alphabet"][n] ||
   sym;
+const sectionIcons = {
+  index: "telescope",
+  debate: "scale",
+  filings: "files",
+  backtest: "chart-no-axes-combined",
+  architecture: "workflow",
+};
+const accents = {
+  citrus: "Petrol and lime",
+  ember: "Plum and apricot",
+  ice: "Ivory and cobalt",
+};
+let accent = params.get("accent");
+if (!Object.hasOwn(accents, accent)) {
+  try {
+    accent = localStorage.getItem("finagent-accent");
+  } catch {}
+}
+if (!Object.hasOwn(accents, accent)) accent = "ember";
+document.documentElement.dataset.accent = accent;
+function palette() {
+  return (
+    '<div class="palette" role="group" aria-label="Color scheme">' +
+    Object.entries(accents)
+      .map(
+        ([key, label]) =>
+          `<button data-tone="${key}" title="${label}" aria-label="${label}" aria-pressed="${key === accent}" onclick="chooseAccent(this.dataset.tone)"></button>`,
+      )
+      .join("") +
+    "</div>"
+  );
+}
+function chooseAccent(tone) {
+  accent = tone;
+  document.documentElement.dataset.accent = tone;
+  document
+    .querySelectorAll("[data-tone]")
+    .forEach((b) => b.setAttribute("aria-pressed", b.dataset.tone === tone));
+  try {
+    localStorage.setItem("finagent-accent", tone);
+  } catch {}
+  let link = new URL(location.href);
+  link.searchParams.set("accent", tone);
+  history.replaceState(null, "", link);
+  paint();
+}
 document.title = name + " · " + navs[page] + " · FinAgent";
 document.querySelector("header").innerHTML =
   '<a class="brand" href="' +
   url("index") +
-  '"><svg viewBox="0 0 36 32" fill="currentColor"><path d="M0 30 12 2h7L7 30zm10 0L22 2h7L17 30zm13-8 8.5-20H36L27 22z"/></svg>FinAgent</a><nav>' +
+  '"><svg viewBox="0 0 36 32" fill="currentColor"><path d="M0 30 12 2h7L7 30zm10 0L22 2h7L17 30zm13-8 8.5-20H36L27 22z"/></svg>FinAgent</a><nav aria-label="Workspace">' +
   Object.entries(navs)
     .map(
       ([k, x]) =>
@@ -54,7 +100,8 @@ document.querySelector("header").innerHTML =
         (page === k ? "active" : "") +
         '" href="' +
         url(k) +
-        '">' +
+        (page === k ? '" aria-current="page">' : '">') +
+        i(sectionIcons[k]) +
         x +
         "</a>",
     )
@@ -91,7 +138,14 @@ let mode = "surface",
   day = 60,
   timer;
 function paint() {
-  if (canvas) terrain(canvas, data, day, mode);
+  if (canvas)
+    terrain(
+      canvas,
+      data,
+      day,
+      mode,
+      getComputedStyle(canvas).getPropertyValue("--accent").trim(),
+    );
 }
 const dialog = document.querySelector("dialog");
 function show(title, body) {
@@ -256,7 +310,9 @@ function stop() {
 }
 function setDay(x) {
   day = Math.max(1, Math.min(60, x));
-  document.querySelector("#day").value = day;
+  const slider = document.querySelector("#day");
+  slider.value = day;
+  slider.style.setProperty("--elapsed", ((day - 1) / 59) * 100 + "%");
   document.querySelector("output").textContent = "Day " + day + " / 60";
   paint();
 }
@@ -326,8 +382,9 @@ function overview() {
     (verdict.includes(" ") ? "long" : "") +
     '">' +
     esc(verdict) +
-    "</h1><p>Five-day signal: " +
+    "</h1><p>Five-day signal: <b>" +
     esc(signal) +
+    "</b>" +
     '</p><div class="statistics"><div><strong>' +
     Math.round(v.confidence_score * 100) +
     "%</strong><small>Confidence</small></div><div><strong>" +
@@ -432,7 +489,7 @@ async function init() {
     view.innerHTML =
       (warning ? '<p class="notice" role="status">' + warning + "</p>" : "") +
       (page === "index" ? overview() : details()) +
-      `<footer class="source"><span>${esc(label)}${cachedBacktest && !cached ? " (cached backtest)" : ""}</span><span>${state.months} months, ${state.risk.toLowerCase()} risk</span><button onclick="sources()">Data sources</button></footer>`;
+      `<footer class="source"><span>${esc(label)}${cachedBacktest && !cached ? " (cached backtest)" : ""}</span><span>${state.months} months, ${state.risk.toLowerCase()} risk</span>${palette()}<button onclick="sources()">Data sources</button></footer>`;
     canvas = document.querySelector("canvas");
     if (canvas) bindChart();
   } catch (e) {
