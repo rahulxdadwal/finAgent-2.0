@@ -59,9 +59,13 @@ document.querySelector("header").innerHTML =
         "</a>",
     )
     .join("") +
-  '</nav><div class="tools"><small>Research only</small><button onclick="search()" aria-label="Find company">' +
-  i("search") +
-  '<kbd>⌘ K</kbd></button><button class="menu" aria-label="Menu" onclick="document.querySelector(\'nav\').classList.toggle(\'open\')">' +
+  '</nav><div class="tools">' +
+  (page === "architecture"
+    ? '<button onclick="search()">Find company</button>'
+    : '<button class="settings" onclick="configure(0)">' +
+      i("sliders-horizontal") +
+      "Analysis settings</button>") +
+  `<button class="menu" aria-label="Menu" aria-expanded="false" onclick="this.setAttribute('aria-expanded',document.querySelector('nav').classList.toggle('open'))">` +
   i("menu") +
   "</button></div>";
 const companyBtn =
@@ -74,51 +78,9 @@ const companyBtn =
   i("chevron-down") +
   "</button>";
 const toolbar =
-  '<div class="toolbar">' +
-  companyBtn +
-  '<button class="compact" onclick="configure(0)">' +
-  i("sliders-horizontal") +
-  "Settings</button>" +
-  '<div class="controls">' +
-  [
-    state.months + " months",
-    state.risk + " risk",
-    state.rounds + " round" + (state.rounds === "1" ? "" : "s"),
-  ]
-    .map(
-      (x, j) =>
-        '<button onclick="configure(' +
-        j +
-        ')">' +
-        x +
-        i("chevron-down") +
-        "</button>",
-    )
-    .join("") +
-  '<button class="run" onclick="run()">' +
-  i("play") +
-  "Run fresh analysis</button></div></div>";
-function mini(k) {
-  return (
-    '<a data-symbol="' +
-    k +
-    '" class="quote ' +
-    (sym === k ? "active" : "") +
-    '" href="' +
-    url(page, { ticker: k }) +
-    '">' +
-    icon(k) +
-    "<div>" +
-    k +
-    "<small>…</small></div></a>"
-  );
-}
-const strip =
-  '<div class="strip" aria-label="Daily changes">' +
-  ["AAPL", "NVDA", "MSFT", "TSLA", "AMZN", "GOOGL"].map(mini).join("") +
-  "</div>";
+  page === "index" ? "" : '<div class="toolbar">' + companyBtn + "</div>";
 const stage =
-  '<figure class="stage"><div class="plotbar"><div class="mode"><button id="mode" onclick="toggleMode()">Return distribution ' +
+  '<figure class="stage"><div class="plotbar"><div class="mode"><button id="mode" onclick="toggleMode()">60-day forecast ' +
   i("chevron-down") +
   '</button></div><div class="flex"><small>1,000 paths</small><button aria-label="Expand chart" class="expand" onclick="expand()">' +
   i("maximize-2") +
@@ -133,6 +95,7 @@ function paint() {
 }
 const dialog = document.querySelector("dialog");
 function show(title, body) {
+  dialog.setAttribute("aria-label", title);
   dialog.innerHTML =
     '<div class="between"><h2>' +
     title +
@@ -152,37 +115,33 @@ dialog.onclick = (e) => {
 function search() {
   show(
     "Find a company",
-    '<input aria-label="Ticker or company" placeholder="Name or symbol" autofocus><div id="matches"></div>',
+    '<input aria-label="Ticker or company" placeholder="Name or symbol" autofocus><div id="matches"></div><p>Watchlist changes use cached closing prices.</p>',
   );
   let field = dialog.querySelector("input");
   function filter() {
     let x = field.value.trim().toLowerCase();
-    dialog.querySelector("#matches").innerHTML =
-      keys
-        .filter((k) =>
-          (k + " " + stocks[k][0] + (k === "GOOGL" ? " google" : ""))
-            .toLowerCase()
-            .includes(x),
-        )
-        .map(
-          (k) =>
-            '<a class="choice flex" href="' +
-            url(page === "architecture" ? "index" : page, { ticker: k }) +
-            '">' +
-            icon(k) +
-            stocks[k][0] +
-            "<small>" +
-            k +
-            "</small></a>",
-        )
-        .join("") +
-      (valid.test(x.toUpperCase()) && !keys.includes(x.toUpperCase())
-        ? '<a class="choice flex" href="' +
-          url("index", { ticker: x.toUpperCase() }) +
-          '">Analyze ' +
-          x.toUpperCase() +
-          "</a>"
-        : "");
+    const matches = dialog.querySelector("#matches");
+    const available = keys.filter((k) =>
+      (k + " " + stocks[k][0] + (k === "GOOGL" ? " google" : ""))
+        .toLowerCase()
+        .includes(x),
+    );
+    matches.innerHTML = available
+      .map(
+        (k) =>
+          `<a class="choice quote" data-symbol="${k}" href="${url(page === "architecture" ? "index" : page, { ticker: k })}">${icon(k)}<span>${stocks[k][0]}</span><span class="symbol">${k}</span><small>…</small></a>`,
+      )
+      .join("");
+    if (valid.test(x.toUpperCase()) && !keys.includes(x.toUpperCase())) {
+      matches.insertAdjacentHTML(
+        "beforeend",
+        `<a class="choice flex" href="${url("index", { ticker: x.toUpperCase() })}">Analyze ${x.toUpperCase()}</a>`,
+      );
+    }
+    if (!matches.children.length)
+      matches.innerHTML =
+        '<p role="status">No matches. Enter a ticker such as AAPL.</p>';
+    matches.querySelectorAll(".quote").forEach(drawQuote);
   }
   field.focus();
   field.oninput = filter;
@@ -220,7 +179,7 @@ function configure(j) {
             "</select></label>",
         )
         .join("") +
-      '<p>The simulation covers 60 trading days regardless of investment horizon.</p><button class="run">Apply and run ' +
+      '<p>The simulation covers 60 trading days regardless of investment horizon.</p><button class="run">Run fresh analysis ' +
       i("arrow-right") +
       "</button></form>",
   );
@@ -245,7 +204,7 @@ function toggleMode() {
           '<button class="choice" onclick="setMode(\'' +
           x +
           "')\">" +
-          ["Return distribution", "Simulated paths"][j] +
+          ["60-day forecast", "Simulated paths"][j] +
           (mode === x ? i("check") : "") +
           "</button>",
       )
@@ -257,13 +216,13 @@ function setMode(x) {
   mode = x;
   dialog.close();
   document.querySelector("#mode").innerHTML =
-    (mode === "surface" ? "Return distribution" : "Simulated paths") +
+    (mode === "surface" ? "60-day forecast" : "Simulated paths") +
     " " +
     i("chevron-down");
   canvas.setAttribute(
     "aria-label",
     mode === "surface"
-      ? "Return distribution by day"
+      ? "60-day forecast by day"
       : "Simulated returns over 60 days",
   );
   paint();
@@ -281,6 +240,8 @@ function expand() {
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && !dialog.open && document.querySelector(".full"))
     expand();
+  if (e.key === "Escape" && document.querySelector("nav.open"))
+    document.querySelector(".menu").click();
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
     e.preventDefault();
     search();
@@ -352,37 +313,36 @@ function overview() {
     .replace("_", " ")
     .toLowerCase()
     .replace(/^./, (c) => c.toUpperCase());
-  const summary =
-    "The " +
-    state.months +
-    "-month model targets a " +
-    v.target_allocation_pct +
-    "% position at " +
-    state.risk.toLowerCase() +
-    " risk. The five-day signal is " +
-    (v.ml_direction_prediction || "neutral")
-      .replace(/_(UP|DOWN)$/, "")
-      .replaceAll("_", " ")
-      .toLowerCase() +
-    ".";
+  const signal = (v.ml_direction_prediction || "neutral")
+    .replace(/_(UP|DOWN)$/, "")
+    .replaceAll("_", " ")
+    .toLowerCase();
   return (
-    '<div class="hero"><div class="insight"><div class="eyebrow">Model verdict</div><h1 class="' +
+    '<div class="hero"><div class="insight">' +
+    companyBtn +
+    '<h1 aria-label="Model verdict: ' +
+    esc(verdict) +
+    '" class="' +
     (verdict.includes(" ") ? "long" : "") +
     '">' +
     esc(verdict) +
-    "</h1><p>" +
-    esc(summary) +
+    "</h1><p>Five-day signal: " +
+    esc(signal) +
     '</p><div class="statistics"><div><strong>' +
     Math.round(v.confidence_score * 100) +
     "%</strong><small>Confidence</small></div><div><strong>" +
     v.target_allocation_pct +
     '%</strong><small>Target allocation</small></div></div><a class="read" href="' +
     url("debate") +
-    '">Read the debate ' +
-    arrow +
-    "</a></div>" +
+    '">Read the debate</a></div>' +
     stage +
     "</div>"
+  );
+}
+function sources() {
+  show(
+    "Data sources",
+    `<p>Research only. Results may include simulated inputs.</p><p>Prices: ${esc(report.risk_metrics.market_source)}. The forecast uses ${report.risk_metrics.monte_carlo.num_simulations.toLocaleString("en-US")} simulated paths over 60 trading days.</p><p>The model compares ${rounds.length} debate round${rounds.length === 1 ? "" : "s"} for a ${state.months}-month horizon and ${state.risk.toLowerCase()} risk.</p>`,
   );
 }
 async function init() {
@@ -396,10 +356,9 @@ async function init() {
     '<div id="view" aria-live="polite"><div class="waiting" role="status">Loading ' +
     sym +
     "…</div></div>" +
-    strip +
     "</main>";
   const view = document.querySelector("#view");
-  document.querySelectorAll(".quote").forEach(drawQuote);
+
   const refresh = params.has("refresh");
   const demoLink = url("index", {
     ticker: keys.includes(sym) ? sym : "AAPL",
@@ -413,7 +372,7 @@ async function init() {
     demoLink +
     '">Open cached ' +
     (keys.includes(sym) ? sym : "AAPL") +
-    " demo · Default settings</a>";
+    " demo</a>";
   const match =
     keys.includes(sym) &&
     state.months === "12" &&
@@ -462,23 +421,18 @@ async function init() {
     }
     const cached = Boolean(report.generated_at);
     const label = cached
-      ? "Cached demo · " +
+      ? "Cached demo, " +
         new Date(report.generated_at).toLocaleDateString("en-GB", {
           day: "numeric",
           month: "short",
           year: "numeric",
         })
       : "API report";
-    document.querySelector(".tools small").textContent = label;
+
     view.innerHTML =
       (warning ? '<p class="notice" role="status">' + warning + "</p>" : "") +
       (page === "index" ? overview() : details()) +
-      '<div class="source">' +
-      esc(label) +
-      (cachedBacktest && !cached ? " · Cached backtest" : "") +
-      " · Research only · Prices: " +
-      esc(report.risk_metrics.market_source) +
-      " · Results may include simulated inputs</div>";
+      `<footer class="source"><span>${esc(label)}${cachedBacktest && !cached ? " (cached backtest)" : ""}</span><span>${state.months} months, ${state.risk.toLowerCase()} risk</span><button onclick="sources()">Data sources</button></footer>`;
     canvas = document.querySelector("canvas");
     if (canvas) bindChart();
   } catch (e) {
