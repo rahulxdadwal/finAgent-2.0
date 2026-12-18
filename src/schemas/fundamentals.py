@@ -9,7 +9,7 @@ class MetricCitation(BaseModel):
     fiscal_period: str = Field(description="Fiscal period, e.g. FY2023 or Q3 2024")
     section: str = Field(description="Filing section, e.g. Item 7: MD&A, Item 8: Financial Statements")
     chunk_id: str = Field(description="Deterministic hash ID of retrieved chunk")
-    verbatim_excerpt: str = Field(description="Direct text or table snippet supporting the metric")
+    verbatim_excerpt: str = Field(description="Calculation summary derived from filing facts")
 
 
 class FinancialMetric(BaseModel):
@@ -24,6 +24,8 @@ class FinancialMetric(BaseModel):
 class FundamentalsReport(BaseModel):
     """Consolidated financial fundamentals report for LangGraph state."""
     ticker: str = Field(description="Stock ticker symbol")
+    accession: str | None = None
+    cik: str | None = None
     fiscal_year: str = Field(default="Latest", description="Primary reporting period")
     revenue_growth: FinancialMetric
     ebitda_margin: FinancialMetric

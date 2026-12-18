@@ -34,7 +34,7 @@ class BearAgent:
         # Downside catalysts
         catalysts = []
         dte = fundamentals.debt_to_equity.value if fundamentals else 1.25
-        catalysts.append(f"Leverage risk with Debt-to-Equity ratio at {dte:.2f}x under persistent elevated cost of capital.")
+        catalysts.append(f"Long-term debt is {dte:.2f} times shareholders’ equity.")
 
         if risk:
             catalysts.append(
@@ -46,21 +46,13 @@ class BearAgent:
                 p5 = risk.monte_carlo.percentile_5th
                 s0 = risk.monte_carlo.initial_price
                 downside_p5 = ((p5 - s0) / s0) * 100.0
-                catalysts.append(f"5th percentile Monte Carlo stress path indicates a {downside_p5:.1f}% potential drop to ${p5:.2f}.")
+                catalysts.append(f"The fifth percentile of simulated returns is {downside_p5:+.1f}%, corresponding to ${p5:.2f}.")
 
         # Rebut Bull Agent's assertions
         counter_arguments = []
         last_bull_turn = next((t for t in reversed(history) if t.speaker == "BullAgent"), None)
         if last_bull_turn:
-            counter_arguments.append(
-                f"Refuting Bull thesis '{last_bull_turn.thesis_title}': reported revenue growth is susceptible to decelerating "
-                f"enterprise IT spending cycles and multiple compression in a high-rate regime."
-            )
-            counter_arguments.append(
-                f"Bull claims of cash cushion ignore capital expenditure commitments and refinancing requirements."
-            )
-        else:
-            counter_arguments.append("Consensus valuation models overstate terminal growth rates and understate margin pressures.")
+            counter_arguments.append("A rise in capital spending could reduce future free cash flow.")
 
         # Compute conviction score
         base_conviction = 0.55
@@ -78,7 +70,7 @@ class BearAgent:
         turn = DebateTurn(
             round_number=curr_round,
             speaker="BearAgent",
-            thesis_title=f"{ticker} Downside Asymmetry: Multiple Compression & Systematic Volatility",
+            thesis_title=f"{ticker} drawdown and market risk",
             counter_arguments=counter_arguments,
             upside_downside_catalysts=catalysts,
             evidence_citations=citations or [f"SEC-{ticker}-DEBT-RISK", f"QUANT-{ticker}-CVAR"],

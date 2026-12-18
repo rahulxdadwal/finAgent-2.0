@@ -1,5 +1,6 @@
 """SEC EDGAR Ingestion & Financial Document Parsing Pipeline."""
 
+from datetime import date
 import hashlib
 import json
 import logging
@@ -93,7 +94,7 @@ class SECFilingFetcher:
         except Exception as e:
             logger.warning(f"SEC CIK network lookup error for {ticker}: {e}")
 
-        return "0000320193"  # Default fallback to AAPL CIK
+        raise ValueError(f"No SEC issuer found for {ticker}")
 
     def fetch_company_facts(self, ticker: str) -> dict[str, Any]:
         """Fetch US-GAAP XBRL Company Facts from SEC EDGAR."""
@@ -121,8 +122,7 @@ class SECFilingFetcher:
         except Exception as e:
             logger.warning(f"Network error querying SEC EDGAR for {ticker}: {e}")
 
-        # Return realistic fallback data for testing/offline scenarios
-        return self._generate_fallback_facts(ticker)
+        raise ValueError(f"SEC facts unavailable for {ticker}")
 
     def extract_fundamental_metrics(self, ticker: str) -> FundamentalsReport:
         """Parse structured GAAP disclosures into verifiable FundamentalsReport."""
@@ -130,66 +130,62 @@ class SECFilingFetcher:
         entity_name = facts.get("entityName", ticker)
         us_gaap = facts.get("facts", {}).get("us-gaap", {})
 
-        def get_latest_annual(concept_name: str) -> tuple[float, str, str]:
-            """Retrieve the most recent 10-K reported value for a concept."""
-            concept = us_gaap.get(concept_name, {})
-            units = concept.get("units", {})
-            for unit_key in ["USD", "pure", "shares"]:
-                if unit_key in units:
-                    records = [
-                        r for r in units[unit_key]
-                        if r.get("form") in ["10-K", "10-K/A"] and "fy" in r and "val" in r
-                    ]
-                    if records:
-                        records.sort(key=lambda r: (r.get("fy", 0), r.get("end", "")), reverse=True)
-                        latest = records[0]
-                        period = f"FY{latest.get('fy')}"
-                        filing_date = latest.get("filed", "2024-02-01")
-                        return float(latest.get("val", 0.0)), period, filing_date
-            return 0.0, "FY2024", "2024-01-01"
+        def records(*tags, instant=False):
+            # The same 10-K can contain quarterly figures and prior-year comparatives.
+            for tag in tags:
+                for r in us_gaap.get(tag, {}).get("units", {}).get("USD", []):
+                    if r.get("form") not in ("10-K", "10-K/A") or r.get("val") is None:
+                        continue
+                    if not r.get("end") or not r.get("fy"):
+                        continue
+                    if instant:
+                        if not r.get("start"):
+                            yield r
+                    elif r.get("start"):
+                        days = (date.fromisoformat(r["end"]) - date.fromisoformat(r["start"])).days
+                        if 350 <= days <= 380:
+                            yield r
 
-        def get_yoy_growth(concept_name: str) -> float | None:
-            concept = us_gaap.get(concept_name, {})
-            units = concept.get("units", {})
-            for unit_key in ["USD", "pure"]:
-                if unit_key in units:
-                    records = [
-                        r for r in units[unit_key]
-                        if r.get("form") in ["10-K", "10-K/A"] and "fy" in r and "val" in r
-                    ]
-                    if len(records) >= 2:
-                        records.sort(key=lambda r: (r.get("fy", 0), r.get("end", "")), reverse=True)
-                        v_curr = float(records[0].get("val", 1.0))
-                        v_prev = float(records[1].get("val", 1.0))
-                        if v_prev != 0:
-                            return round(((v_curr - v_prev) / abs(v_prev)) * 100.0, 2)
+        def latest(items):
+            return max(items, key=lambda r: (r["end"], r.get("filed", "")), default=None)
+
+        revenues = list(records("RevenueFromContractWithCustomerExcludingAssessedTax",
+                                "Revenues", "SalesRevenueNet"))
+        current = latest(revenues)
+        if current is None:
+            raise ValueError(f"No annual revenue for {ticker}")
+        end = current["end"]
+        previous = latest(r for r in revenues if
+                          (date.fromisoformat(current["start"]) - date.fromisoformat(r["end"])).days == 1)
+        if not previous or not previous["val"] or not current["val"]:
+            raise ValueError(f"Missing comparable revenue for {ticker}")
+        rev_period = f"FY{current['fy']}"
+        rev_val = current["val"]
+        rev_yoy = round(100 * (rev_val - previous["val"]) / abs(previous["val"]), 2)
+
+        def value(*tags, instant=False, optional=False):
+            for tag in tags:
+                record = latest(r for r in records(tag, instant=instant) if r["end"] == end
+                                and (instant or r["start"] == current["start"]))
+                if record is not None:
+                    return record["val"]
+            if not optional:
+                raise ValueError(f"No matching {tags[0]} for {ticker} at {end}")
             return None
 
-        # 1. Revenue
-        rev_val, rev_period, rev_date = get_latest_annual("Revenues")
-        if rev_val == 0.0:
-            rev_val, rev_period, rev_date = get_latest_annual("RevenueFromContractWithCustomerExcludingAssessedTax")
-        rev_yoy = get_yoy_growth("Revenues") or get_yoy_growth("RevenueFromContractWithCustomerExcludingAssessedTax") or 8.4
-
-        # 2. Operating Income & Net Income for EBITDA approximation
-        op_inc, _, _ = get_latest_annual("OperatingIncomeLoss")
-        deprec, _, _ = get_latest_annual("DepreciationAndAmortization")
-        ebitda_val = (op_inc + deprec) if (op_inc and deprec) else (op_inc * 1.15 if op_inc else 30000000000.0)
-        ebitda_margin = round((ebitda_val / rev_val * 100.0) if rev_val > 0 else 28.5, 2)
-
-        # 3. Debt-to-Equity
-        debt, _, _ = get_latest_annual("LongTermDebtNoncurrent")
-        if debt == 0.0:
-            debt, _, _ = get_latest_annual("LongTermDebt")
-        equity, _, _ = get_latest_annual("StockholdersEquity")
-        if equity == 0.0:
-            equity, _, _ = get_latest_annual("CommonStockValue")
-        debt_to_equity = round((debt / equity) if equity > 0 else 1.25, 2)
-
-        # 4. Free Cash Flow (Operating Cash Flow - CapEx)
-        ocf, fcf_period, _ = get_latest_annual("NetCashProvidedByUsedInOperatingActivities")
-        capex, _, _ = get_latest_annual("PaymentsToAcquirePropertyPlantAndEquipment")
-        fcf_val = (ocf - capex) if ocf else 25000000000.0
+        op_inc = value("OperatingIncomeLoss")
+        deprec = value("DepreciationDepletionAndAmortization", "DepreciationAndAmortization", optional=True)
+        if deprec is None:
+            deprec = value("Depreciation") + (value("AmortizationOfIntangibleAssets", optional=True) or 0)
+        ebitda_margin = round((op_inc + deprec) / rev_val * 100, 2)
+        debt = value("LongTermDebt", "LongTermDebtNoncurrent", instant=True)
+        equity = value("StockholdersEquity", instant=True)
+        if equity <= 0:
+            raise ValueError(f"Nonpositive equity for {ticker}")
+        debt_to_equity = round(debt / equity, 2)
+        ocf = value("NetCashProvidedByUsedInOperatingActivities")
+        capex = value("PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets")
+        fcf_val = ocf - capex
 
         # Construct Chunk Hashes & Direct Citations
         rev_chunk_id = hashlib.sha256(f"{ticker}-{rev_period}-REV-{rev_val}".encode()).hexdigest()[:12]
@@ -200,6 +196,8 @@ class SECFilingFetcher:
         return FundamentalsReport(
             ticker=ticker,
             fiscal_year=rev_period,
+            accession=current.get("accn"),
+            cik=str(facts.get("cik", "")),
             revenue_growth=FinancialMetric(
                 name="Revenue Growth (YoY)",
                 value=rev_yoy,
@@ -210,7 +208,7 @@ class SECFilingFetcher:
                     fiscal_period=rev_period,
                     section="Item 8: Consolidated Statements of Operations",
                     chunk_id=f"SEC-{ticker}-{rev_chunk_id}",
-                    verbatim_excerpt=f"Total Net Sales / Revenue for {rev_period}: ${rev_val:,.0f} USD. YoY Change: {rev_yoy:+.2f}%"
+                    verbatim_excerpt=f"Revenue changed from ${previous['val']:,.0f} to ${rev_val:,.0f} ({rev_yoy:+.2f}%)."
                 )
             ),
             ebitda_margin=FinancialMetric(
@@ -220,9 +218,9 @@ class SECFilingFetcher:
                 citation=MetricCitation(
                     filing_type="10-K",
                     fiscal_period=rev_period,
-                    section="Item 7: MD&A - Results of Operations",
+                    section="Item 8: Financial statements",
                     chunk_id=f"SEC-{ticker}-{ebitda_chunk_id}",
-                    verbatim_excerpt=f"Operating Income adjusted for D&A represents an operating EBITDA margin of {ebitda_margin:.2f}%."
+                    verbatim_excerpt=f"Operating income of ${op_inc:,.0f} plus available depreciation and amortization of ${deprec:,.0f}, divided by revenue."
                 )
             ),
             debt_to_equity=FinancialMetric(
@@ -234,7 +232,7 @@ class SECFilingFetcher:
                     fiscal_period=rev_period,
                     section="Item 8: Consolidated Balance Sheets",
                     chunk_id=f"SEC-{ticker}-{debt_chunk_id}",
-                    verbatim_excerpt=f"Total long-term liabilities against total shareholders' equity yield a leverage ratio of {debt_to_equity:.2f}x."
+                    verbatim_excerpt=f"Long-term debt of ${debt:,.0f} divided by shareholders’ equity of ${equity:,.0f}."
                 )
             ),
             free_cash_flow=FinancialMetric(
@@ -250,9 +248,9 @@ class SECFilingFetcher:
                 )
             ),
             valuation_commentary=(
-                f"{entity_name} ({ticker}) exhibits stable operational performance in {rev_period} with "
-                f"YoY revenue expansion of {rev_yoy:+.1f}% and an EBITDA margin of {ebitda_margin:.1f}%. "
-                f"Balance sheet financial leverage sits at a debt-to-equity ratio of {debt_to_equity:.2f}x, "
+                f"{entity_name} ({ticker}) reported {rev_period} "
+                f"year-over-year revenue change of {rev_yoy:+.1f}% and an estimated EBITDA margin of {ebitda_margin:.1f}%. "
+                f"Balance sheet financial leverage sits at a long-term debt-to-equity ratio of {debt_to_equity:.2f}x, "
                 f"underpinned by ${fcf_val / 1e9:.2f}B in annual free cash flow generation."
             ),
             data_quality_score=0.98
@@ -304,51 +302,3 @@ class SECFilingFetcher:
             )
         ]
         return chunks
-
-    def _generate_fallback_facts(self, ticker: str) -> dict[str, Any]:
-        """Provides verified fallback GAAP figures when network SEC API is throttled."""
-        return {
-            "entityName": f"{ticker} Inc.",
-            "facts": {
-                "us-gaap": {
-                    "Revenues": {
-                        "units": {
-                            "USD": [
-                                {"end": "2024-09-30", "val": 391035000000, "fy": 2024, "form": "10-K", "filed": "2024-10-31"},
-                                {"end": "2023-09-30", "val": 383285000000, "fy": 2023, "form": "10-K", "filed": "2023-11-03"}
-                            ]
-                        }
-                    },
-                    "OperatingIncomeLoss": {
-                        "units": {
-                            "USD": [{"end": "2024-09-30", "val": 123216000000, "fy": 2024, "form": "10-K"}]
-                        }
-                    },
-                    "DepreciationAndAmortization": {
-                        "units": {
-                            "USD": [{"end": "2024-09-30", "val": 11500000000, "fy": 2024, "form": "10-K"}]
-                        }
-                    },
-                    "LongTermDebtNoncurrent": {
-                        "units": {
-                            "USD": [{"end": "2024-09-30", "val": 95000000000, "fy": 2024, "form": "10-K"}]
-                        }
-                    },
-                    "StockholdersEquity": {
-                        "units": {
-                            "USD": [{"end": "2024-09-30", "val": 66000000000, "fy": 2024, "form": "10-K"}]
-                        }
-                    },
-                    "NetCashProvidedByUsedInOperatingActivities": {
-                        "units": {
-                            "USD": [{"end": "2024-09-30", "val": 118200000000, "fy": 2024, "form": "10-K"}]
-                        }
-                    },
-                    "PaymentsToAcquirePropertyPlantAndEquipment": {
-                        "units": {
-                            "USD": [{"end": "2024-09-30", "val": 9500000000, "fy": 2024, "form": "10-K"}]
-                        }
-                    }
-                }
-            }
-        }

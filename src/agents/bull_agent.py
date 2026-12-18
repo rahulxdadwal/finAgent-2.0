@@ -37,11 +37,11 @@ class BullAgent:
         rev_growth = fundamentals.revenue_growth.value if fundamentals else 8.5
         ebitda = fundamentals.ebitda_margin.value if fundamentals else 30.0
         fcf = fundamentals.free_cash_flow.value if fundamentals else 25.0
-        catalysts.append(f"Strong top-line expansion with {rev_growth:+.1f}% YoY revenue growth.")
-        catalysts.append(f"Operating EBITDA margin resilience at {ebitda:.1f}% with ${fcf:.1f}B annual Free Cash Flow.")
+        catalysts.append(f"Annual revenue changed by {rev_growth:+.1f}% year over year.")
+        catalysts.append(f"Estimated EBITDA margin of {ebitda:.1f}% with ${fcf:.1f}B annual Free Cash Flow.")
 
         if sentiment and sentiment.key_drivers:
-            catalysts.append(f"Positive news catalysts: {sentiment.key_drivers[0]}")
+            catalysts.append(f"News signal: {sentiment.key_drivers[0]}")
 
         if risk and risk.monte_carlo:
             prob_up = risk.monte_carlo.prob_positive_return * 100.0
@@ -50,16 +50,10 @@ class BullAgent:
         # Rebuttals if Bear has spoken previously
         counter_arguments = []
         last_bear_turn = next((t for t in reversed(history) if t.speaker == "BearAgent"), None)
-        if last_bear_turn:
-            counter_arguments.append(
-                f"Bear concern on '{last_bear_turn.thesis_title}' is overblown: current cash reserves and FCF "
-                f"provide substantial downside cushioning against macroeconomic contraction."
-            )
-            counter_arguments.append(
-                f"Multiple compression risks are mitigated by ongoing share buybacks and defensible competitive moats."
-            )
-        else:
-            counter_arguments.append("Downside concerns fail to account for secular enterprise adoption tailwinds.")
+        if last_bear_turn and fcf > 0:
+            counter_arguments.append("Positive free cash flow could help cover future obligations.")
+        elif rev_growth > 0:
+            counter_arguments.append("Continued revenue growth could offset some pressure on margins.")
 
         # Calculate conviction score based on quantitative data
         base_conviction = 0.65
@@ -74,7 +68,7 @@ class BullAgent:
         turn = DebateTurn(
             round_number=curr_round,
             speaker="BullAgent",
-            thesis_title=f"{ticker} Multi-Pronged Margin Expansion & Robust Cash Generation",
+            thesis_title=f"{ticker} revenue and cash flow",
             counter_arguments=counter_arguments,
             upside_downside_catalysts=catalysts,
             evidence_citations=citations or [f"SEC-{ticker}-REV-EXP", f"SEC-{ticker}-FCF-GEN"],

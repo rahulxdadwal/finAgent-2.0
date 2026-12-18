@@ -33,6 +33,6 @@ class MarketSentimentAgent:
             "sentiment": report,
             "status_log": [
                 f"[MarketSentimentAgent] Computed composite sentiment {report.composite_sentiment_score:+.2f} "
-                f"({report.sentiment_label}) across {len(report.sample_news)} weighted articles"
+                f"({report.sentiment_label}) across {len(raw_news)} weighted articles"
             ]
         }

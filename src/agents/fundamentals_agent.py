@@ -34,5 +34,5 @@ class FundamentalsAgent:
 
         return {
             "fundamentals": report,
-            "status_log": [f"[FundamentalsAgent] Successfully extracted GAAP metrics for {ticker} (FY: {report.fiscal_year})"]
+            "status_log": [f"[FundamentalsAgent] Calculated metrics for {ticker} ({report.fiscal_year})"]
         }
