@@ -1,7 +1,7 @@
 const steps = [
   [
     "Collect evidence",
-    "SEC financial statements supply fundamental metrics. News coverage provides a separate sentiment signal.",
+    "FinAgent calculates ratios from annual SEC filings. News coverage provides a separate sentiment signal.",
   ],
   [
     "Estimate risk",
@@ -9,7 +9,7 @@ const steps = [
   ],
   [
     "Compare arguments",
-    "Bull and bear analysts challenge one another’s assumptions across the selected number of rounds.",
+    "Rule-based bull and bear agents challenge one another’s assumptions across the selected number of rounds.",
   ],
   [
     "Size the position",
@@ -229,7 +229,7 @@ function metricRow(m, label) {
               ? "×"
               : " " + m.unit);
   return `<details><summary>${label}<strong>${esc(amount)}</strong></summary>
- ${c ? `<p>${[c.filing_type, c.fiscal_period, c.section].map(esc).join(" · ")}</p><p>${esc(c.verbatim_excerpt)}</p><small>${esc(c.chunk_id)}</small>` : "<p>No source excerpt available.</p>"}</details>`;
+ ${c ? `<p>${[c.filing_type, c.fiscal_period, c.section].map(esc).join(" · ")}</p><p>${esc(c.verbatim_excerpt)}</p><small>FinAgent calculation · ${esc(c.chunk_id)}</small>` : "<p>No source excerpt available.</p>"}</details>`;
 }
 function filings() {
   const f = report.fundamentals,
@@ -239,12 +239,12 @@ function filings() {
     Number(s[label.toLowerCase() + "_percentage"]),
   ]);
   return `<div class="detail sheet">
- <div class="sheetTitle"><h1>Annual results <span>${esc(f.fiscal_year)}</span></h1><span>Figures may include simulated inputs</span></div>
+ <div class="sheetTitle"><h1>Annual results <span>${esc(f.fiscal_year)}</span></h1><span>${/^\d+$/.test(f.cik) && /^\d{10}-\d{2}-\d{6}$/.test(f.accession) ? `<a class="read" href="https://www.sec.gov/Archives/edgar/data/${f.cik}/${f.accession.replaceAll("-", "")}/${f.accession}-index.html">View 10-K ↗</a>` : "Unverified figures"}</span></div>
  <div class="columns">
  <section><h2>Financial statements</h2>
  ${metricRow(f.revenue_growth, "Revenue growth (YoY)")}
- ${metricRow(f.ebitda_margin, "EBITDA margin")}
- ${metricRow(f.debt_to_equity, "Debt to equity")}
+ ${metricRow(f.ebitda_margin, "Est. EBITDA margin")}
+ ${metricRow(f.debt_to_equity, "Long-term debt / equity")}
  ${metricRow(f.free_cash_flow, "Free cash flow")}</section>
  <section><h2>News sentiment</h2>
  <div class="signalLine"><strong>${esc(s.sentiment_label)}</strong><span>Composite score &nbsp; ${esc(s.composite_sentiment_score)}</span></div>
@@ -293,10 +293,10 @@ function performanceView() {
    ["Sortino ratio", esc(b.sortino_ratio)],
    ["Max drawdown", esc(b.max_drawdown_pct) + "%"],
    ["Trades", esc(b.total_trades)],
-   ["Win rate", esc(b.win_rate_pct) + "%"],
+   ["Win rate", b.win_rate_pct == null ? "—" : esc(b.win_rate_pct) + "%"],
  ])}
- <details><summary>Strategy details</summary><p>${esc(b.strategy_name)}. This backtest runs independently of the research verdict.</p></details>
- <details><summary>Analysis trace</summary>${report.status_log.map((v) => `<p>${esc(v)}</p>`).join("")}</details></section></div></div>`;
+ <details><summary>Strategy details</summary><p>${esc(b.strategy_name)}. Simulated trades use the closing price on the signal date and a 0.1% fee per order. The strategy runs independently of the research verdict.</p></details>
+ <details><summary>Research log</summary>${report.status_log.map((v) => `<p>${esc(v)}</p>`).join("")}</details></section></div></div>`;
 }
 
 function bindPerformance() {

@@ -216,7 +216,7 @@ function configure(j) {
   };
 }
 function run() {
-  location.href = url("index", { refresh: 1 });
+  location.href = url(page, { refresh: 1 });
 }
 function toggleMode() {
   show(
@@ -356,7 +356,7 @@ function overview() {
     "</b>" +
     '</p><div class="statistics"><div><strong>' +
     Math.round(v.confidence_score * 100) +
-    "%</strong><small>Confidence</small></div><div><strong>" +
+    "%</strong><small>Model score</small></div><div><strong>" +
     v.target_allocation_pct +
     '%</strong><small>Target allocation</small></div></div><a class="read" href="' +
     url("debate") +
@@ -368,7 +368,7 @@ function overview() {
 function sources() {
   show(
     "Data sources",
-    `<p>Research only. Results may include simulated inputs.</p><p>Prices: ${esc(report.risk_metrics.market_source)}. The forecast uses ${report.risk_metrics.monte_carlo.num_simulations.toLocaleString("en-US")} simulated paths over 60 trading days.</p><p>The model compares ${rounds.length} debate round${rounds.length === 1 ? "" : "s"} for a ${state.months}-month horizon and ${state.risk.toLowerCase()} risk.</p>`,
+    `<p>Research demo only. Scores follow model rules and do not measure the probability of a profit. Forecasts are simulated.</p><p>Prices: ${esc(report.risk_metrics.market_source)}. The forecast uses ${report.risk_metrics.monte_carlo.num_simulations.toLocaleString("en-US")} simulated paths over 60 trading days.</p><p>The model runs ${rounds.length} debate round${rounds.length === 1 ? "" : "s"} for a ${state.months}-month horizon and ${state.risk.toLowerCase()} risk.</p>`,
   );
 }
 async function init() {
@@ -408,7 +408,7 @@ async function init() {
     view.querySelector(".waiting").insertAdjacentHTML("beforeend", fallback);
   try {
     let warning = "";
-    if (refresh) history.replaceState(null, "", url("index"));
+    if (refresh) history.replaceState(null, "", url(page));
     try {
       report =
         params.has("demo") && match
