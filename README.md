@@ -18,7 +18,15 @@ FinAgent 2.0 is a multi-agent financial research, quantitative risk evaluation, 
 - **ML Alpha & Sentiment Pipelines:** `TimeSeriesSplit` `HistGradientBoostingClassifier` for 5-day directional signals (`src/ml/alpha_model.py`) plus TF-IDF + Logistic Regression sentiment scoring with exponential time-decay weighting (`src/nlp/finbert_sentiment.py`).
 - **LangGraph Adversarial Debate:** Parallel analysis nodes feeding a cyclic Bull vs. Bear debate supervised by an Arbiter for target portfolio allocation sizing.
 - **VectorBT Backtesting:** Historical Dual-MA + RSI crossover strategy benchmarked against the S&P 500 (`SPY`) with equity curves.
-- **Multi-Page Editorial Web Console:** Minimalistic Equity Intelligence Console homepage with dedicated views for **Debate & Risk**, **Filings & NLP**, **Backtest & Trace**, and **System Architecture**.
+- **Research console:** Inspect the model verdict alongside an interactive 60-day return distribution. Open **Debate & risk**, **Filings**, **Backtest**, or **System** for details.
+
+## Using the console
+
+Press **⌘K** or **Ctrl+K** to search for a company or enter a ticker. Choose a horizon, risk profile and debate length, then select **Run analysis**. The browser reuses the latest matching report for up to ten minutes within the same tab. Run analysis again to bypass that browser cache.
+
+Drag the timeline or press Play to inspect the forecast. Each ridge shows the relative density of simulated returns on one day, normalized to that day's peak. Use the chart menu to switch to individual paths. The backtest evaluates an independent trading strategy.
+
+The default Render configuration uses a mock provider. Market data may be cached or synthetic. Check the source below the report before interpreting results. The watchlist shows changes between the last two available closes. Hover a symbol to see the source and date.
 
 ## Run Locally
 
