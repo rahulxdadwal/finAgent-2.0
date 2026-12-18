@@ -42,11 +42,23 @@ const arrow = i("arrow-up-right");
 const name =
   ["NVIDIA", "Apple Inc.", "Microsoft", "Tesla", "Amazon", "Alphabet"][n] ||
   sym;
+function toggleTheme() {
+  const next =
+    document.documentElement.dataset.accent === "ice" ? "midnight" : "ice";
+  setTheme(next);
+  document
+    .querySelector(".theme")
+    .setAttribute("aria-pressed", next === "midnight");
+  const link = new URL(location.href);
+  link.searchParams.delete("theme");
+  history.replaceState(null, "", link);
+  paint();
+}
 document.title = name + " · " + navs[page] + " · FinAgent";
 document.querySelector("header").innerHTML =
   '<a class="brand" href="' +
   url("index") +
-  '"><svg viewBox="0 0 36 32" fill="currentColor"><path d="M0 30 12 2h7L7 30zm10 0L22 2h7L17 30zm13-8 8.5-20H36L27 22z"/></svg>FinAgent</a><nav>' +
+  '"><svg viewBox="0 0 36 32" fill="currentColor"><path d="M0 30 12 2h7L7 30zm10 0L22 2h7L17 30zm13-8 8.5-20H36L27 22z"/></svg>FinAgent</a><nav aria-label="Workspace">' +
   Object.entries(navs)
     .map(
       ([k, x]) =>
@@ -54,17 +66,21 @@ document.querySelector("header").innerHTML =
         (page === k ? "active" : "") +
         '" href="' +
         url(k) +
-        '">' +
+        (page === k ? '" aria-current="page">' : '">') +
         x +
         "</a>",
     )
     .join("") +
   '</nav><div class="tools">' +
+  `<button class="theme" aria-label="Dark mode" title="Toggle dark mode" aria-pressed="${document.documentElement.dataset.accent === "midnight"}" onclick="toggleTheme()">
+  <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7">
+  <path class="moon" d="M20.7 13.2A9 9 0 0 1 10.8 3.3a9 9 0 1 0 9.9 9.9Z"/>
+  <g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g></svg></button>` +
   (page === "architecture"
     ? '<button onclick="search()">Find company</button>'
-    : '<button class="settings" onclick="configure(0)">' +
+    : '<button class="settings" aria-label="Analysis settings" onclick="configure(0)">' +
       i("sliders-horizontal") +
-      "Analysis settings</button>") +
+      "<span>Analysis settings</span></button>") +
   `<button class="menu" aria-label="Menu" aria-expanded="false" onclick="this.setAttribute('aria-expanded',document.querySelector('nav').classList.toggle('open'))">` +
   i("menu") +
   "</button></div>";
@@ -91,7 +107,14 @@ let mode = "surface",
   day = 60,
   timer;
 function paint() {
-  if (canvas) terrain(canvas, data, day, mode);
+  if (canvas)
+    terrain(
+      canvas,
+      data,
+      day,
+      mode,
+      getComputedStyle(canvas).getPropertyValue("--accent").trim(),
+    );
 }
 const dialog = document.querySelector("dialog");
 function show(title, body) {
@@ -256,7 +279,9 @@ function stop() {
 }
 function setDay(x) {
   day = Math.max(1, Math.min(60, x));
-  document.querySelector("#day").value = day;
+  const slider = document.querySelector("#day");
+  slider.value = day;
+  slider.style.setProperty("--elapsed", ((day - 1) / 59) * 100 + "%");
   document.querySelector("output").textContent = "Day " + day + " / 60";
   paint();
 }
@@ -326,8 +351,9 @@ function overview() {
     (verdict.includes(" ") ? "long" : "") +
     '">' +
     esc(verdict) +
-    "</h1><p>Five-day signal: " +
+    "</h1><p>Five-day signal: <b>" +
     esc(signal) +
+    "</b>" +
     '</p><div class="statistics"><div><strong>' +
     Math.round(v.confidence_score * 100) +
     "%</strong><small>Confidence</small></div><div><strong>" +
@@ -432,9 +458,10 @@ async function init() {
     view.innerHTML =
       (warning ? '<p class="notice" role="status">' + warning + "</p>" : "") +
       (page === "index" ? overview() : details()) +
-      `<footer class="source"><span>${esc(label)}${cachedBacktest && !cached ? " (cached backtest)" : ""}</span><span>${state.months} months, ${state.risk.toLowerCase()} risk</span><button onclick="sources()">Data sources</button></footer>`;
+      `<footer class="source"><span>${esc(label)}${cachedBacktest && !cached ? " (cached backtest)" : ""}</span><span>${page === "backtest" ? `${state.years}-year backtest vs ${esc(backtest.benchmark)}` : `${state.months} months, ${state.risk.toLowerCase()} risk`}</span><button onclick="sources()">Data sources</button></footer>`;
     canvas = document.querySelector("canvas");
     if (canvas) bindChart();
+    if (page === "backtest") bindPerformance();
   } catch (e) {
     console.error(e);
     view.innerHTML =

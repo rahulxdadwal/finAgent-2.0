@@ -29,7 +29,7 @@ function distribution(mc) {
   });
   return { paths, days, mu, vol };
 }
-function terrain(canvas, data, selected, mode, hover) {
+function terrain(canvas, data, selected, mode, accent) {
   let W = canvas.clientWidth,
     H = canvas.clientHeight;
   if (!W || !H) return;
@@ -71,8 +71,9 @@ function terrain(canvas, data, selected, mode, hover) {
     (0.275 - 0.245 * t + 0.694 * x) * W,
     (0.36 + 0.307 * t + 0.225 * x - h * 0.399) * H,
   ];
-  let ink = "#92a2ba",
-    grid = "rgba(150,191,255,.20)";
+  const light = document.documentElement.dataset.accent === "ice";
+  let ink = getComputedStyle(canvas).getPropertyValue("--soft").trim(),
+    grid = light ? "rgba(30,52,87,.24)" : "rgba(150,191,255,.20)";
   if (mode === "paths") {
     let pt = (x, y) => [
       8 + x * (W - 61),
@@ -106,7 +107,7 @@ function terrain(canvas, data, selected, mode, hover) {
             .slice(0, selected)
             .map((d, i) => pt((i + 1) / 60, d.sample[j])),
         ],
-        "rgba(190,239,255," + q + ")",
+        (light ? "rgba(8,27,93," : "rgba(190,239,255,") + q + ")",
         j === 500 ? 2 : 1,
       );
     return;
@@ -141,8 +142,8 @@ function terrain(canvas, data, selected, mode, hover) {
     );
     fill.addColorStop(0, "#336ea5");
     fill.addColorStop(0.4, "#0b4291");
-    fill.addColorStop(0.8, "#071e48");
-    fill.addColorStop(1, "#071123");
+    fill.addColorStop(0.8, light ? "#254fb7" : "#071e48");
+    fill.addColorStop(1, light ? "#8dafeb" : "#071123");
     c.globalAlpha = faded ? 0.12 : 1;
     c.beginPath();
     for (let k = 0; k <= 320; k++) c.lineTo(...xs[k]);
@@ -159,7 +160,7 @@ function terrain(canvas, data, selected, mode, hover) {
     grad.addColorStop(0.21, "#86e0ff");
     grad.addColorStop(0.45, "#408eff");
     grad.addColorStop(0.83, "#2359dd");
-    grad.addColorStop(1, "#123678");
+    grad.addColorStop(1, light ? "#4f7fc5" : "#123678");
     if (!faded) {
       c.save();
       c.globalCompositeOperation = "lighter";
@@ -218,11 +219,11 @@ function terrain(canvas, data, selected, mode, hover) {
     p = pts[selected - 1][idx];
   const tx = mobile ? W * 0.285 : W * 0.245,
     ty = H * 0.205;
-  line([p, [tx + 34, ty], [tx, ty]], "#b6dbff", 1);
-  c.fillStyle = "white";
+  line([p, [tx + 34, ty], [tx, ty]], accent, 1.3);
+  c.fillStyle = accent;
   c.beginPath();
   c.arc(...p, 3.7, 0, 7);
   c.fill();
-  label("Day " + selected + " median", [tx - 9, ty - 4], "#b9c9de", "right");
-  label(percent(median), [tx - 9, ty + 14], "white", "right");
+  label("Day " + selected + " median", [tx - 9, ty - 4], ink, "right");
+  label(percent(median), [tx - 9, ty + 14], accent, "right");
 }
