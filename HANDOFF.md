@@ -2,10 +2,10 @@
 
 **System:** FinAgent 2.0: Multi-Agent Financial Intelligence, Risk Evaluation & Algorithmic Backtesting Platform  
 **Version:** `2.0.0`  
-**Live Deployment:** https://finagent-2-0.onrender.com  
+**Live Deployment:** https://rahulxdadwal.github.io/finAgent-2.0/
 **API Docs (Swagger):** https://finagent-2-0.onrender.com/docs  
 **Repository:** https://github.com/rahulxdadwal/finAgent-2.0  
-**Test Status:** 13 / 13 Automated Tests Passing (`pytest tests/ -v`)
+**Test Status:** Run the current test suite (`pytest tests/ -v`)
 
 ---
 
@@ -13,8 +13,8 @@
 
 FinAgent 2.0 is a multi-agent equity research, quantitative risk, machine learning directional forecasting, and algorithmic backtesting platform orchestrated with **LangGraph** and served through **FastAPI**.
 
-- **Production Web Console & API:** Hosted as a single Docker web service on Render (`https://finagent-2-0.onrender.com`) configured via `Dockerfile` and `render.yaml`.
-- **Zero-Key Out-of-the-Box Execution:** Works immediately without external LLM API keys using deterministic quantitative math, local trained ML artifacts (`models/sentiment_model.joblib`), SEC EDGAR US-GAAP XBRL parsing, `yfinance` market data, and structured fallback fixtures when offline or rate-limited.
+- **Public demo and API:** GitHub Pages serves the cached demo. Fresh analyses use the Docker service on Render (`https://finagent-2-0.onrender.com`) configured via `Dockerfile` and `render.yaml`.
+- **Zero-Key Out-of-the-Box Execution:** Works immediately without external LLM API keys using deterministic quantitative math, local trained ML artifacts (`models/sentiment_model.joblib`), SEC EDGAR US-GAAP XBRL parsing, `yfinance` market data, and cached reports for the watchlist.
 - **Note on Render Free Tier:** The hosted service spins down after ~15 minutes of inactivity, so the first request after idle takes ~50 seconds to wake up.
 
 ---

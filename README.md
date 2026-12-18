@@ -4,7 +4,7 @@ FinAgent 2.0 is a multi-agent financial research, quantitative risk evaluation, 
 
 ## Live Deployment
 
-- **[Cached demo](https://rahulxdadwal.github.io/finAgent-2.0/)** opens independently of the API.
+- **[Live FinAgent 2.0 demo](https://rahulxdadwal.github.io/finAgent-2.0/)** opens in light or dark mode with cached reports. Use the sun or moon in the header to switch.
 - **API-backed console:** https://finagent-2-0.onrender.com
 - **Interactive API Docs (Swagger):** https://finagent-2-0.onrender.com/docs
 - **Health Check Endpoint:** https://finagent-2-0.onrender.com/health
