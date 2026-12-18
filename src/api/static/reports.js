@@ -257,3 +257,71 @@ function filings() {
     lead: esc(f.valuation_commentary),
   };
 }
+function performanceView() {
+  const b = backtest,
+    pts = b.equity_curve;
+  const series = (k) => pts.map((pt) => pt[k]),
+    x = series("strategy_equity"),
+    y = series("benchmark_equity");
+  const lo = Math.min(...x, ...y),
+    hi = Math.max(...x, ...y);
+  const line = (d, color) =>
+    '<polyline stroke="' +
+    color +
+    '" stroke-width="1.8" vector-effect="non-scaling-stroke" fill="none" points="' +
+    d
+      .map(
+        (v, j) =>
+          (240 * j) / (d.length - 1 || 1) +
+          "," +
+          (95 - (90 * (v - lo)) / (hi - lo || 1)),
+      )
+      .join(" ") +
+    '"/>';
+  const left =
+    '<div class="between"><div class="legend"><b>Strategy ' +
+    b.total_return_pct +
+    "%</b>SPY " +
+    b.benchmark_return_pct +
+    '%</div><select aria-label="Period" onchange="location.href=this.value">' +
+    [1, 2, 5]
+      .map(
+        (k) =>
+          '<option value="' +
+          url(page, { years: k }) +
+          '" ' +
+          (k == state.years ? "selected" : "") +
+          ">" +
+          k +
+          "Y</option>",
+      )
+      .join("") +
+    '</select></div><svg class="chart" viewBox="0 0 240 100" preserveAspectRatio="none">' +
+    line(y, "#7b869a") +
+    line(x, "#92ccff") +
+    '</svg><div class="between">' +
+    esc(pts[0]?.date) +
+    "<span>" +
+    esc(pts.at(-1)?.date) +
+    "</span></div>";
+  const right =
+    "<h2>Performance</h2>" +
+    rows([
+      ["Sharpe ratio", b.sharpe_ratio],
+      ["Maximum drawdown", b.max_drawdown_pct + "%"],
+      ["Trades", b.total_trades],
+      ["Win rate", b.win_rate_pct + "%"],
+    ]) +
+    "<details><summary>Analysis trace</summary>" +
+    report.status_log.map((s) => "<p>" + esc(s) + "</p>").join("") +
+    "</details>";
+  return {
+    left,
+    right,
+    title: "Strategy returns",
+    eyebrow: "Backtest & trace",
+    lead:
+      esc(b.strategy_name) +
+      " versus SPY. The strategy runs independently of the model verdict.",
+  };
+}
