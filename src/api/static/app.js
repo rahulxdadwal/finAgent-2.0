@@ -42,13 +42,6 @@ const arrow = i("arrow-up-right");
 const name =
   ["NVIDIA", "Apple Inc.", "Microsoft", "Tesla", "Amazon", "Alphabet"][n] ||
   sym;
-const sectionIcons = {
-  index: "telescope",
-  debate: "scale",
-  filings: "files",
-  backtest: "chart-no-axes-combined",
-  architecture: "workflow",
-};
 const accents = {
   citrus: "Petrol and lime",
   ember: "Plum and apricot",
@@ -60,8 +53,13 @@ if (!Object.hasOwn(accents, accent)) {
     accent = localStorage.getItem("finagent-accent");
   } catch {}
 }
-if (!Object.hasOwn(accents, accent)) accent = "ember";
+if (!Object.hasOwn(accents, accent)) accent = "ice";
 document.documentElement.dataset.accent = accent;
+if (params.get("accent") === accent) {
+  try {
+    localStorage.setItem("finagent-accent", accent);
+  } catch {}
+}
 function palette() {
   return (
     '<div class="palette" role="group" aria-label="Color scheme">' +
@@ -92,7 +90,7 @@ document.title = name + " · " + navs[page] + " · FinAgent";
 document.querySelector("header").innerHTML =
   '<a class="brand" href="' +
   url("index") +
-  '"><svg viewBox="0 0 36 32" fill="currentColor"><path d="M0 30 12 2h7L7 30zm10 0L22 2h7L17 30zm13-8 8.5-20H36L27 22z"/></svg>FinAgent</a><nav aria-label="Workspace">' +
+  '"><svg viewBox="0 0 36 36" fill="currentColor" aria-hidden="true"><path d="M3 33V13C3 7 7 3 13 3H35L29 10H15C12 10 10 12 10 15V26ZM13 32V16Q13 13 16 13H28L22 20H20V25Z"/></svg>FinAgent</a><nav aria-label="Workspace">' +
   Object.entries(navs)
     .map(
       ([k, x]) =>
@@ -101,7 +99,6 @@ document.querySelector("header").innerHTML =
         '" href="' +
         url(k) +
         (page === k ? '" aria-current="page">' : '">') +
-        i(sectionIcons[k]) +
         x +
         "</a>",
     )
@@ -489,9 +486,10 @@ async function init() {
     view.innerHTML =
       (warning ? '<p class="notice" role="status">' + warning + "</p>" : "") +
       (page === "index" ? overview() : details()) +
-      `<footer class="source"><span>${esc(label)}${cachedBacktest && !cached ? " (cached backtest)" : ""}</span><span>${state.months} months, ${state.risk.toLowerCase()} risk</span>${palette()}<button onclick="sources()">Data sources</button></footer>`;
+      `<footer class="source"><span>${esc(label)}${cachedBacktest && !cached ? " (cached backtest)" : ""}</span><span>${page === "backtest" ? `${state.years}-year backtest vs ${esc(backtest.benchmark)}` : `${state.months} months, ${state.risk.toLowerCase()} risk`}</span>${palette()}<button onclick="sources()">Data sources</button></footer>`;
     canvas = document.querySelector("canvas");
     if (canvas) bindChart();
+    if (page === "backtest") bindPerformance();
   } catch (e) {
     console.error(e);
     view.innerHTML =

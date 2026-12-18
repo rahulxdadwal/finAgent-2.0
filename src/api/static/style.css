@@ -1074,7 +1074,7 @@ button.read,
 }
 header {
   background: var(--header);
-  height: 88px;
+  height: 76px;
   border-color: var(--border);
 }
 .brand svg,
@@ -1089,44 +1089,50 @@ header {
   color: var(--fg);
 }
 .settings {
-  border-color: var(--border);
-  border-radius: 10px;
-  min-height: 44px;
+  border: 0;
+  border-radius: 0;
+  padding: 0 0 0 20px;
+  position: relative;
 }
-.settings:hover,
+.settings:before {
+  content: "";
+  position: absolute;
+  left: 0;
+  height: 22px;
+  border-left: 1px solid var(--line);
+}
+.settings:hover {
+  color: var(--accent);
+}
+.brand {
+  font: normal 32px/1 var(--display);
+  letter-spacing: -0.035em;
+}
+.brand svg {
+  width: 29px;
+}
+@media (max-width: 480px) {
+  .brand {
+    font-size: 26px;
+  }
+  .settings:before {
+    display: none;
+  }
+}
 .expand:hover {
   background: var(--nav-hover);
   color: var(--fg);
 }
-nav {
-  background: var(--nav-rail);
-  border: 1px solid var(--border);
-  padding: 4px;
-  gap: 4px;
-  border-radius: 14px;
-  height: auto;
+nav a:hover,
+nav a.active {
+  color: var(--accent);
 }
-nav a {
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-  padding: 0 16px;
-  height: 38px;
-  color: var(--nav-ink);
-  font-weight: 500;
-  font-size: 13px;
-  border-radius: 10px;
+nav a.active {
+  font-weight: 600;
 }
-nav .lucide {
-  width: 16px;
-  height: 16px;
-  stroke-width: 1.8;
+nav .active:after {
+  background: var(--accent);
 }
-nav a:hover {
-  color: var(--fg);
-  background: var(--nav-hover);
-}
-nav a.active,
 .timeline button,
 .run {
   background: var(--accent);
@@ -1134,9 +1140,7 @@ nav a.active,
   border-color: transparent;
   font-weight: 600;
 }
-nav .active:after {
-  display: none;
-}
+
 .run:hover,
 .timeline button:hover {
   background: var(--fg);
@@ -1248,14 +1252,6 @@ dialog .run {
   background: var(--accent);
   color: var(--bg);
 }
-@media (min-width: 961px) and (max-width: 1180px) {
-  nav a {
-    padding: 0 12px;
-  }
-  nav .lucide {
-    display: none;
-  }
-}
 @media (max-width: 960px) {
   header {
     height: 68px;
@@ -1274,8 +1270,8 @@ dialog .run {
     height: 44px;
     padding: 0 12px;
   }
-  nav .lucide {
-    display: block;
+  nav a.active {
+    background: var(--header);
   }
   .menu[aria-expanded="true"] {
     color: var(--accent);
@@ -1324,4 +1320,312 @@ dialog {
 }
 :root[data-accent="ice"] .mini polyline {
   stroke: var(--ice);
+}
+/* Financial reports */
+.sheetTitle,
+.signalLine,
+.shares,
+.dates,
+.period,
+.totals,
+.mix,
+.sheet summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.sheetTitle {
+  padding: 8px 0 28px;
+  border-bottom: 1px solid var(--line);
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.sheetTitle h1 {
+  margin: 0;
+  font-size: clamp(44px, 5vw, 76px);
+}
+.sheetTitle h1 span {
+  margin-left: 0.12em;
+}
+.sheetTitle > span,
+.signalLine span,
+.shares,
+.totals,
+.dates,
+#history p,
+.sheet small,
+.coverage summary span:first-child,
+.coverage em {
+  color: var(--soft);
+  font-size: 13px;
+}
+.columns {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 7%;
+  padding: 32px 0 0;
+}
+.sheet h2 {
+  font-size: 21px;
+  margin-bottom: 12px;
+}
+.sheet summary {
+  gap: 16px;
+  list-style: none;
+  min-height: 54px;
+}
+.sheet summary::-webkit-details-marker {
+  display: none;
+}
+.sheet summary strong {
+  margin-left: auto;
+  color: var(--fg);
+  font-weight: 550;
+  font-size: 17px;
+}
+.sheet summary:after {
+  content: "+";
+  color: var(--accent);
+  font-size: 20px;
+  line-height: 1;
+}
+.sheet details[open] summary:after {
+  content: "−";
+}
+.sheet summary:hover {
+  color: var(--accent);
+}
+.sheet details p {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.sheet small {
+  display: block;
+  margin-bottom: 12px;
+  overflow-wrap: anywhere;
+}
+.signalLine {
+  margin: 24px 0 16px;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.signalLine strong {
+  font: 400 48px/1 var(--display);
+  color: var(--accent);
+}
+.mix {
+  height: 12px;
+  align-items: stretch;
+}
+.mix div {
+  background: var(--accent);
+}
+.mix div:nth-child(2) {
+  background: var(--border);
+}
+.mix div:last-child {
+  background: var(--fg);
+}
+.shares {
+  margin-top: 20px;
+}
+.shares b {
+  display: block;
+  font-size: 22px;
+  color: var(--fg);
+  margin-top: 4px;
+  font-weight: 500;
+}
+.coverage {
+  margin-top: 48px;
+}
+.coverage summary {
+  display: grid;
+  grid-template-columns: 18% 1fr 12% auto;
+  line-height: 1.45;
+  color: var(--fg);
+  font-weight: 500;
+}
+.coverage time {
+  display: block;
+  font-weight: 400;
+}
+.coverage em {
+  text-align: right;
+  font-style: normal;
+  text-transform: capitalize;
+}
+.period a {
+  padding: 12px 16px;
+  font-weight: 500;
+  color: var(--soft);
+}
+.period a[aria-current],
+.period a:hover {
+  color: var(--accent);
+  box-shadow: inset 0 -2px var(--accent);
+}
+.performance {
+  grid-template-columns: minmax(0, 2.5fr) minmax(240px, 1fr);
+  gap: 6%;
+}
+.totals {
+  justify-content: start;
+  gap: clamp(20px, 5vw, 84px);
+}
+.totals strong {
+  display: block;
+  font-weight: 500;
+  letter-spacing: -0.045em;
+  color: var(--fg);
+  font-size: clamp(20px, 2.6vw, 40px);
+  margin-top: 8px;
+}
+.totals div:first-child strong {
+  color: var(--series);
+}
+.totals div:nth-child(-n + 2):before {
+  content: "";
+  display: inline-block;
+  width: 18px;
+  border-top: 3px solid var(--series);
+  vertical-align: middle;
+  margin-right: 8px;
+}
+.totals div:nth-child(2):before {
+  border-color: var(--benchmark);
+  border-top-style: dashed;
+}
+#history {
+  margin-top: 28px;
+}
+.reading {
+  font-size: 13px;
+  white-space: pre-wrap;
+}
+.plot {
+  position: relative;
+  height: clamp(220px, 23vw, 340px);
+  margin: 28px 48px 16px 4px;
+}
+.plot span {
+  position: absolute;
+  width: 100%;
+  text-align: right;
+  line-height: 0;
+  color: var(--soft);
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.plot span:before {
+  content: "";
+  flex: none;
+  width: 100%;
+  border-top: 1px solid var(--line);
+}
+.plot .chart,
+.plot input[type="range"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+.plot input[type="range"] {
+  opacity: 0;
+  cursor: crosshair;
+}
+.plot:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 6px;
+}
+.plot polyline {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.plot polyline:first-of-type {
+  stroke-dasharray: 5 4;
+  stroke-width: 1.6;
+}
+.cursor {
+  position: absolute;
+  height: 100%;
+  border-left: 1px solid var(--soft);
+}
+.cursor i {
+  position: absolute;
+  transform: translate(-55%, -50%);
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--series);
+  border: 2px solid var(--bg);
+}
+.cursor i + i {
+  background: var(--benchmark);
+}
+.dates {
+  margin-right: 40px;
+  font-size: 12px;
+}
+#history p {
+  margin-top: 16px;
+}
+@media (max-width: 850px) {
+  .columns {
+    grid-template-columns: 100%;
+    gap: 36px;
+  }
+  .totals {
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .totals strong {
+    font-size: clamp(18px, 5vw, 32px);
+  }
+  .dates span:nth-child(even) {
+    display: none;
+  }
+  .coverage {
+    margin-top: 36px;
+  }
+  .coverage summary {
+    grid-template-columns: 1fr auto auto;
+    gap: 8px;
+  }
+  .coverage time {
+    display: inline;
+    margin-left: 8px;
+  }
+  .coverage summary span:nth-child(2) {
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
+  .sheetTitle {
+    padding-bottom: 20px;
+  }
+  .reading {
+    font-size: 12px;
+    white-space: normal;
+  }
+}
+@media (max-width: 480px) {
+  .dates span:nth-child(3) {
+    display: none;
+  }
+  .settings {
+    padding: 0;
+  }
+  .sheet summary {
+    font-size: 14px;
+    gap: 8px;
+  }
+  .sheet summary strong {
+    font-size: 15px;
+  }
 }
