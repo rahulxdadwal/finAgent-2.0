@@ -1607,3 +1607,47 @@ dialog {
     font-size: 15px;
   }
 }
+
+.issuer,
+.listing span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.company {
+  max-width: 100%;
+}
+.company .issuer {
+  max-width: min(24vw, 320px);
+}
+.listing {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  align-items: center;
+  text-align: left;
+  gap: 8px;
+  font-size: 14px;
+}
+.listing strong {
+  font-weight: 560;
+  overflow-wrap: anywhere;
+}
+.listing small {
+  font-size: 12px;
+}
+#matches {
+  max-height: 52vh;
+  overflow-y: auto;
+}
+#matches a:focus-visible {
+  outline-offset: -2px;
+}
+#lookupHelp {
+  font-size: 13px;
+}
+@media (max-width: 780px) {
+  .company .issuer {
+    max-width: 44vw;
+  }
+}

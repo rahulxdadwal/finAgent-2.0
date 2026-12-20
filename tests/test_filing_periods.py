@@ -31,6 +31,11 @@ def test_matching_annual_periods(tmp_path, monkeypatch):
     assert report.debt_to_equity.value == 0
     assert report.ebitda_margin.value == 15
     assert report.free_cash_flow.value == 9
+    del facts["OperatingIncomeLoss"], facts["LongTermDebt"]
+    partial = fetcher.extract_fundamental_metrics("TEST")
+    assert partial.ebitda_margin is None and partial.debt_to_equity is None
+    assert partial.revenue_growth.value == 0
+    assert len(fetcher.generate_filing_chunks("TEST")) == 2
     del facts["PaymentsToAcquireProductiveAssets"]
     with pytest.raises(ValueError, match="No matching"):
         fetcher.extract_fundamental_metrics("TEST")

@@ -9,9 +9,13 @@ const stocks = {
   AMZN: ["Amazon"],
   GOOGL: ["Alphabet"],
 };
+const requestedTicker = (params.get("ticker") || "AAPL")
+  .trim()
+  .toUpperCase()
+  .replaceAll(".", "-");
 const keys = Object.keys(stocks),
   valid = /^[A-Z][A-Z0-9.-]{0,9}$/,
-  sym = valid.test(params.get("ticker")) ? params.get("ticker") : "AAPL",
+  sym = valid.test(requestedTicker) ? requestedTicker : "",
   n = keys.indexOf(sym);
 const options = {
   months: ["12", "3", "6", "24"],
@@ -87,10 +91,10 @@ document.querySelector("header").innerHTML =
 const companyBtn =
   '<button class="company" onclick="search()">' +
   icon(sym) +
-  name +
-  ' <span class="sym">' +
-  sym +
+  '<span class="issuer">' +
+  esc(name) +
   "</span>" +
+  (n < 0 ? "" : ' <span class="sym">' + sym + "</span>") +
   i("chevron-down") +
   "</button>";
 const toolbar =
@@ -135,43 +139,114 @@ dialog.onclick = (e) => {
   )
     dialog.close();
 };
+let directory;
+function listCompanies() {
+  return (directory ??= fetch(new URL("issuers.json", assets))
+    .then((r) => {
+      if (!r.ok) throw Error();
+      return r.json();
+    })
+    .catch(() => {
+      directory = null;
+      return null;
+    }));
+}
 function search() {
   show(
     "Find a company",
-    '<input aria-label="Ticker or company" placeholder="Name or symbol" autofocus><div id="matches"></div><p>Watchlist changes use cached closing prices.</p>',
+    '<input aria-label="Ticker or company" placeholder="Company name or ticker" autocomplete="off" autofocus><div id="matches"></div><p id="lookupHelp" role="status"></p>',
   );
-  let field = dialog.querySelector("input");
-  function filter() {
-    let x = field.value.trim().toLowerCase();
-    const matches = dialog.querySelector("#matches");
-    const available = keys.filter((k) =>
-      (k + " " + stocks[k][0] + (k === "GOOGL" ? " google" : ""))
-        .toLowerCase()
-        .includes(x),
-    );
-    matches.innerHTML = available
+  const field = dialog.querySelector("input"),
+    matches = dialog.querySelector("#matches"),
+    help = dialog.querySelector("#lookupHelp");
+  const destination = page === "architecture" ? "index" : page;
+  let entries,
+    failed = false;
+  const demos = () =>
+    keys
       .map(
         (k) =>
-          `<a class="choice quote" data-symbol="${k}" href="${url(page === "architecture" ? "index" : page, { ticker: k })}">${icon(k)}<span>${stocks[k][0]}</span><span class="symbol">${k}</span><small>…</small></a>`,
+          `<a class="choice quote" data-symbol="${k}" href="${url(destination, { ticker: k })}">${icon(k)}<span>${stocks[k][0]}</span><span class="symbol">${k}</span><small>…</small></a>`,
       )
       .join("");
-    if (valid.test(x.toUpperCase()) && !keys.includes(x.toUpperCase())) {
-      matches.insertAdjacentHTML(
-        "beforeend",
-        `<a class="choice flex" href="${url("index", { ticker: x.toUpperCase() })}">Analyze ${x.toUpperCase()}</a>`,
-      );
+  function filter() {
+    const q = field.value.trim().toUpperCase().replaceAll(".", "-");
+    if (!q) {
+      matches.innerHTML = demos();
+      matches.querySelectorAll(".quote").forEach(drawQuote);
+      help.textContent =
+        "Six cached demos. Search by name or ticker for on-demand US company research.";
+      return;
     }
-    if (!matches.children.length)
-      matches.innerHTML =
-        '<p role="status">No matches. Enter a ticker such as AAPL.</p>';
-    matches.querySelectorAll(".quote").forEach(drawQuote);
+    if (!entries && !failed) {
+      matches.innerHTML = "";
+      help.textContent = "Loading the company directory…";
+      return;
+    }
+    const results = [];
+    for (const [ticker, [company, , exchange]] of entries || []) {
+      const label = company.toUpperCase();
+      const score =
+        ticker === q
+          ? 0
+          : label === q
+            ? 1
+            : ticker.startsWith(q)
+              ? 2
+              : label.startsWith(q)
+                ? 3
+                : label.includes(q) ||
+                    (ticker === "GOOGL" && "GOOGLE".startsWith(q))
+                  ? 4
+                  : 5;
+      if (score < 5) results.push({ ticker, company, exchange, score });
+    }
+    results.sort((a, b) => a.score - b.score);
+    if (failed && valid.test(q))
+      results.push({ ticker: q, company: "Try this symbol", exchange: "" });
+    matches.innerHTML =
+      results
+        .slice(0, 8)
+        .map(({ ticker, company, exchange }) => {
+          const cached =
+            keys.includes(ticker) &&
+            state.months === "12" &&
+            state.risk === "Moderate" &&
+            state.rounds === "2";
+          return `<a class="choice listing" href="${esc(url(destination, { ticker }))}"><strong>${esc(ticker)}</strong><span>${esc(company)}</span><small>${cached ? "Demo" : esc(exchange)}</small></a>`;
+        })
+        .join("") || "<p>No matches. Try a company name or US ticker.</p>";
+    help.textContent = failed
+      ? "Directory unavailable. Enter an exact ticker."
+      : "Reports need comparable annual filings and price history. Coverage varies by company.";
   }
-  field.focus();
   field.oninput = filter;
-  filter();
-  field.onkeydown = (e) => {
-    if (e.key === "Enter") dialog.querySelector(".choice")?.click();
+  field.onkeydown = async (e) => {
+    if (e.key === "Enter" || e.key === "ArrowDown") {
+      e.preventDefault();
+      if (!entries && field.value.trim()) {
+        const query = field.value;
+        await listCompanies();
+        if (!field.isConnected || field.value !== query || !dialog.open) return;
+      }
+      const first = matches.querySelector("a");
+      if (e.key === "Enter") first?.click();
+      else first?.focus();
+    }
   };
+  matches.onkeydown = (e) => {
+    if (!["ArrowUp", "ArrowDown"].includes(e.key)) return;
+    e.preventDefault();
+    if (e.key === "ArrowUp") (e.target.previousElementSibling || field).focus();
+    else e.target.nextElementSibling?.focus();
+  };
+  field.focus();
+  filter();
+  listCompanies().then((data) => {
+    entries = Object.entries(data || {});
+    failed = !data;
+    if (field.isConnected && field.value.trim()) filter();
+  });
 }
 function configure(j) {
   let labels = ["Investment horizon", "Risk profile", "Debate rounds"];
@@ -372,6 +447,11 @@ function sources() {
   );
 }
 async function init() {
+  if (!sym) {
+    content.innerHTML =
+      '<main><div class="waiting">Invalid ticker.<button class="read" onclick="search()">Find a company</button></div></main>';
+    return;
+  }
   if (page === "architecture") {
     content.innerHTML = "<main>" + details() + "</main>";
     return;
@@ -384,6 +464,7 @@ async function init() {
     "…</div></div>" +
     "</main>";
   const view = document.querySelector("#view");
+  if (n < 0) listCompanies();
 
   const refresh = params.has("refresh");
   const demoLink = url("index", {
@@ -405,7 +486,13 @@ async function init() {
     state.risk === "Moderate" &&
     state.rounds === "2";
   if (refresh || !match)
-    view.querySelector(".waiting").insertAdjacentHTML("beforeend", fallback);
+    view
+      .querySelector(".waiting")
+      .insertAdjacentHTML(
+        "beforeend",
+        "<p>Fetching filings and price history. The first request may take a minute.</p>" +
+          fallback,
+      );
   try {
     let warning = "";
     if (refresh) history.replaceState(null, "", url(page));
@@ -424,6 +511,20 @@ async function init() {
         sessionStorage.removeItem("research");
       } catch {}
     }
+    const missing = [
+      ["EBITDA margin", report.fundamentals.ebitda_margin],
+      ["debt to equity", report.fundamentals.debt_to_equity],
+      ["news sentiment", report.sentiment.sample_news?.length],
+    ]
+      .filter(([, m]) => !m)
+      .map(([label]) => label);
+    if (missing.length && page !== "backtest")
+      warning +=
+        " Missing data for " +
+        sym +
+        " — " +
+        missing.join(", ") +
+        ". Excluded from this analysis.";
     rounds = [...new Set(report.debate_history.map((t) => t.round_number))];
     if (page === "index" || page === "debate")
       data = distribution(report.risk_metrics.monte_carlo);
@@ -453,21 +554,38 @@ async function init() {
           month: "short",
           year: "numeric",
         })
-      : "API report";
+      : report.risk_metrics.price_as_of
+        ? "API report · Prices through " +
+          shortDate(report.risk_metrics.price_as_of)
+        : "API report";
 
     view.innerHTML =
       (warning ? '<p class="notice" role="status">' + warning + "</p>" : "") +
       (page === "index" ? overview() : details()) +
       `<footer class="source"><span>${esc(label)}${cachedBacktest && !cached ? " (cached backtest)" : ""}</span><span>${page === "backtest" ? `${state.years}-year backtest vs ${esc(backtest.benchmark)}` : `${state.months} months, ${state.risk.toLowerCase()} risk`}</span><button onclick="sources()">Data sources</button></footer>`;
+    if (n < 0)
+      listCompanies().then((directory) => {
+        const label = directory?.[sym]?.[0];
+        const node = document.querySelector(".issuer");
+        if (label && node) {
+          node.textContent = sym + " · " + label;
+          node.title = label;
+          document.title = label + " · " + navs[page] + " · FinAgent";
+        }
+      });
     canvas = document.querySelector("canvas");
     if (canvas) bindChart();
     if (page === "backtest") bindPerformance();
   } catch (e) {
-    console.error(e);
+    console.warn(e);
     view.innerHTML =
       '<div class="waiting">Could not load ' +
       sym +
-      '. Check the symbol or try again.<button class="read" onclick="run()">Retry ' +
+      ". " +
+      (e.status === 422
+        ? "Comparable annual filing data is unavailable."
+        : "Required data or the analysis service is unavailable.") +
+      '<button class="read" onclick="search()">Find another company</button><button class="read" onclick="run()">Retry ' +
       arrow +
       "</button>" +
       fallback +

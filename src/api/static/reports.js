@@ -210,7 +210,7 @@ function shortDate(value) {
   });
 }
 function metricRow(m, label) {
-  if (!m) return "";
+  if (!m) return rows([[label, "Unavailable"]]);
   const c = m.citation;
   const amount =
     m.unit === "USD"
@@ -247,9 +247,13 @@ function filings() {
  ${metricRow(f.debt_to_equity, "Long-term debt / equity")}
  ${metricRow(f.free_cash_flow, "Free cash flow")}</section>
  <section><h2>News sentiment</h2>
- <div class="signalLine"><strong>${esc(s.sentiment_label)}</strong><span>Composite score &nbsp; ${esc(s.composite_sentiment_score)}</span></div>
+ ${
+   s.sample_news?.length
+     ? `<div class="signalLine"><strong>${esc(s.sentiment_label)}</strong><span>Composite score &nbsp; ${esc(s.composite_sentiment_score)}</span></div>
  <div class="mix" aria-hidden="true">${share.map(([, v]) => `<div style="flex:${v}"></div>`).join("")}</div>
- <div class="shares">${share.map(([label, v]) => `<span>${label}<b>${v}%</b></span>`).join("")}</div></section></div>
+ <div class="shares">${share.map(([label, v]) => `<span>${label}<b>${v}%</b></span>`).join("")}</div>`
+     : "<p>No recent headlines available to score.</p>"
+ }</section></div>
  <section class="coverage"><h2>Sample headlines</h2>
  ${
    s.sample_news

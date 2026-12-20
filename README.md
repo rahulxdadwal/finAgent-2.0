@@ -23,6 +23,8 @@ FinAgent 2.0 is a multi-agent financial research, quantitative risk evaluation, 
 
 ## Using the console
 
+Search by company name or ticker in the [SEC listing directory](https://www.sec.gov/files/company_tickers_exchange.json). The bundled directory contains listing metadata only. To refresh it, run `python -m scripts.update_issuers` from the project root and rebuild the site. Search results do not guarantee coverage. On-demand reports require comparable US GAAP annual revenue, cash flow and capital expenditure data, plus price history. EBITDA margin and leverage can be unavailable. The server reuses price data for up to an hour and filing facts for a day.
+
 The six watchlist symbols open dated reports with a 12-month horizon, moderate risk and two debate rounds. Watchlist charts and the one-, two- and five-year demo backtests are also snapshots. No running backend is needed to explore them. Fresh requests use Render on GitHub Pages and the local API when served by FastAPI. If the API fails, the console labels the fallback or offers the default demo for custom settings.
 
 Snapshots are updated manually. With the local API running on port 8000, run `python scripts/cache_reports.py 8000` to refresh from the backend. Review the public data and run `python -m pytest -q`. Use `python scripts/build_demo.py build/site` with an empty destination and publish only the contents of that directory at the root of the `gh-pages` branch.
@@ -31,7 +33,7 @@ Press **⌘K** or **Ctrl+K** to search for a company or enter a ticker. Choose a
 
 Drag the timeline or press Play to inspect the forecast. Each ridge shows the relative density of simulated returns on one day, normalized to that day's peak. Use the chart menu to switch to individual paths. The backtest evaluates an independent trading strategy.
 
-The default Render configuration uses a mock provider. Market data may be cached or synthetic. Check the source below the report before interpreting results. The watchlist shows changes between the last two available closes. Hover a symbol to see the source and date.
+The default Render configuration uses a mock provider. The debate uses rules. The 60-day forecast is simulated. Missing historical prices stop analysis, and missing headlines are disclosed. Check the source below the report before interpreting results. The watchlist shows changes between the last two available closes. Hover a symbol to see the source and date.
 
 ## Run Locally
 
