@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from config.settings import settings
-from src.backtest.backtest_engine import BacktestResult, VectorBTBacktestEngine
+from src.backtest.backtest_engine import BacktestResult, SingleAssetBacktestEngine
 from src.data_pipeline.news_fetcher import FinancialNewsFetcher
 from src.data_pipeline.sec_edgar import SECFilingFetcher, issuers
 from src.graph.state_graph import run_finagent_pipeline
@@ -51,7 +51,7 @@ sec_fetcher = SECFilingFetcher()
 news_fetcher = FinancialNewsFetcher()
 sentiment_engine = FinBERTSentimentEngine()
 risk_engine = QuantitativeRiskEngine()
-backtest_engine = VectorBTBacktestEngine()
+backtest_engine = SingleAssetBacktestEngine()
 
 
 class AnalysisRequest(BaseModel):
@@ -79,7 +79,7 @@ def health_check() -> dict[str, Any]:
         "llm_provider": settings.LLM_PROVIDER,
         "models_loaded": {
             "sentiment_classifier": Path("models/sentiment_model.joblib").exists(),
-            "vectorbt": True,
+            "backtest": "single_asset",
             "langgraph": True
         }
     }
@@ -157,7 +157,7 @@ def get_sentiment(ticker: str):
 
 @app.post("/api/backtest", response_model=BacktestResult)
 def run_backtest_endpoint(req: BacktestRequest):
-    """Simulate strategy returns and benchmark against S&P 500 via VectorBT."""
+    """Simulate strategy returns and benchmark against S&P 500 using a long-only strategy."""
     try:
         return backtest_engine.run_backtest(ticker=req.ticker.upper(), period=req.period)
     except ValueError as exc:

@@ -18,7 +18,7 @@ FinAgent 2.0 is a multi-agent financial research, quantitative risk evaluation, 
 - **Quantitative Risk Engine:** Historical & parametric 95% VaR, CVaR (Expected Shortfall), Sharpe, Sortino, Beta vs. SPY, Maximum Drawdown, and 60-day Monte Carlo GBM simulations.
 - **ML Alpha & Sentiment Pipelines:** `TimeSeriesSplit` `HistGradientBoostingClassifier` for 5-day directional signals (`src/ml/alpha_model.py`) plus TF-IDF + Logistic Regression sentiment scoring with exponential time-decay weighting (`src/nlp/finbert_sentiment.py`).
 - **LangGraph Adversarial Debate:** Parallel analysis nodes feeding a cyclic Bull vs. Bear debate supervised by an Arbiter for target portfolio allocation sizing.
-- **VectorBT Backtesting:** Historical Dual-MA + RSI crossover strategy benchmarked against the S&P 500 (`SPY`) with equity curves.
+- **Backtesting:** The API uses a lightweight single-asset simulator checked against VectorBT. Historical Dual-MA + RSI crossover strategy benchmarked against the S&P 500 (`SPY`) with equity curves.
 - **Research console:** Inspect the model verdict alongside an interactive 60-day return distribution. Open **Debate & risk**, **Filings**, **Backtest**, or **System** for details.
 
 ## Using the console

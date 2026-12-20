@@ -56,9 +56,9 @@ class VectorBTBacktestEngine:
         rsi_oversold: float = 35.0,
         rsi_overbought: float = 70.0
     ) -> BacktestResult:
-        """Execute historical backtest using VectorBT."""
+        """Evaluate the strategy on overlapping trading days."""
         ticker = ticker.upper().strip()
-        logger.info(f"Running VectorBT backtest for {ticker} ({period}, strategy={strategy_type})")
+        logger.info(f"Running backtest for {ticker} ({period}, strategy={strategy_type})")
 
         # 1. Fetch asset and benchmark data
         df_asset = self.market_fetcher.fetch_ohlcv(ticker, period=period)
@@ -91,33 +91,21 @@ class VectorBTBacktestEngine:
         # Exit when fast MA crosses below slow MA or RSI overbought
         exits = (fast_ma < slow_ma) & (fast_ma.shift(1) >= slow_ma.shift(1)) | (rsi > 80.0)
 
-        # 3. VectorBT Simulation
-        import vectorbt as vbt
-
-        pf = vbt.Portfolio.from_signals(
-            close=close_series,
-            entries=entries,
-            exits=exits,
-            init_cash=self.initial_cash,
-            fees=0.001,  # 10 bps slippage/commission
-            freq="1D"
-        )
-
-        total_ret = float(pf.total_return()) * 100.0
-        final_val = float(pf.final_value())
-        trades = pf.trades
-        total_trades = int(trades.count())
-        win_rate = round(float(trades.win_rate()) * 100, 2) if total_trades else None
-        gains = float(trades.winning.pnl.sum())
-        losses = abs(float(trades.losing.pnl.sum()))
+        equity_series, pnl = self.simulate(close_series, entries, exits)
+        final_val = float(equity_series.iloc[-1])
+        total_ret = (final_val / self.initial_cash - 1) * 100
+        total_trades = len(pnl)
+        win_rate = round(float((pnl > 0).mean()) * 100, 2) if total_trades else None
+        gains = float(pnl[pnl > 0].sum())
+        losses = -float(pnl[pnl < 0].sum())
         pf_val = round(gains / losses, 2) if losses else None
+        daily = equity_series.pct_change().fillna(0.0)
 
-        def ratio(value):
-            return round(float(value), 2) if np.isfinite(value) else None
+        def ratio(scale):
+            return round(float(daily.mean() * np.sqrt(252) / scale), 2) if scale > 0 else None
 
-        sharpe = ratio(pf.sharpe_ratio(year_freq="252D"))
-        sortino = ratio(pf.sortino_ratio(year_freq="252D"))
-        equity_series = pf.value()
+        sharpe = ratio(daily.std())
+        sortino = ratio(np.sqrt(np.mean(daily.clip(upper=0) ** 2)))
         max_dd = (equity_series / equity_series.cummax() - 1).min() * 100
         bench_ret = float((bench_close.iloc[-1] / bench_close.iloc[0] - 1.0) * 100.0)
         bench_cummax = bench_close.cummax()
@@ -164,3 +152,40 @@ class VectorBTBacktestEngine:
             profit_factor=pf_val,
             equity_curve=curve_records
         )
+
+    def simulate(self, close_series, entries, exits):
+        # 3. VectorBT Simulation
+        import vectorbt as vbt
+
+        pf = vbt.Portfolio.from_signals(
+            close=close_series,
+            entries=entries,
+            exits=exits,
+            init_cash=self.initial_cash,
+            fees=0.001,  # 10 bps slippage/commission
+            freq="1D"
+        )
+
+        return pf.value(), pf.trades.pnl.values
+
+
+class SingleAssetBacktestEngine(VectorBTBacktestEngine):
+    """Same long-only strategy without runtime compilation on the web server."""
+
+    def simulate(self, close_series, entries, exits):
+        fee = 0.001
+        cash = self.initial_cash
+        shares = 0.0
+        values, pnl = [], []
+        for price, enter, exit_trade in zip(close_series, entries, exits):
+            if shares and exit_trade:
+                proceeds = shares * price * (1 - fee)
+                pnl.append(proceeds - cash)
+                cash, shares = proceeds, 0.0
+            elif not shares and enter:
+                shares = cash / (price * (1 + fee))
+            values.append(shares * price if shares else cash)
+        # VectorBT counts open trades at the last mark without a closing fee.
+        if shares:
+            pnl.append(values[-1] - cash)
+        return pd.Series(values, index=close_series.index), np.asarray(pnl)
