@@ -3,6 +3,8 @@
 from datetime import date
 import hashlib
 import json
+import time
+from functools import lru_cache
 import logging
 from pathlib import Path
 from typing import Any
@@ -13,19 +15,10 @@ from src.schemas.fundamentals import FinancialMetric, FundamentalsReport, Metric
 
 logger = logging.getLogger(__name__)
 
-# SEC CIK Map for top tickers with fallback resolution
-KNOWN_CIKS = {
-    "AAPL": "0000320193",
-    "MSFT": "0000789019",
-    "NVDA": "0001045810",
-    "AMZN": "0001018724",
-    "GOOGL": "0001652044",
-    "GOOG": "0001652044",
-    "META": "0001326801",
-    "TSLA": "0001318605",
-    "JPM": "0000019617",
-    "V": "0001403161",
-}
+@lru_cache(maxsize=1)
+def issuers():
+    path = Path(__file__).resolve().parents[1] / "api/static/issuers.json"
+    return json.loads(path.read_text())
 
 
 class SECChunk:
@@ -65,12 +58,12 @@ class SECFilingFetcher:
     def get_cik(self, ticker: str) -> str:
         """Resolve CIK for a given stock ticker."""
         ticker = ticker.upper().strip()
-        if ticker in KNOWN_CIKS:
-            return KNOWN_CIKS[ticker]
+        if ticker in issuers():
+            return issuers()[ticker][1]
 
         # Query SEC ticker list if not pre-mapped
         cache_file = self.cache_dir / "company_tickers.json"
-        if cache_file.exists():
+        if cache_file.exists() and time.time() - cache_file.stat().st_mtime < 86400:
             try:
                 with open(cache_file, "r") as f:
                     data = json.load(f)
@@ -101,7 +94,7 @@ class SECFilingFetcher:
         cik = self.get_cik(ticker)
         cache_file = self.cache_dir / f"companyfacts_CIK{cik}.json"
         
-        if cache_file.exists():
+        if cache_file.exists() and time.time() - cache_file.stat().st_mtime < 86400:
             try:
                 with open(cache_file, "r") as f:
                     return json.load(f)
@@ -173,16 +166,16 @@ class SECFilingFetcher:
                 raise ValueError(f"No matching {tags[0]} for {ticker} at {end}")
             return None
 
-        op_inc = value("OperatingIncomeLoss")
+        op_inc = value("OperatingIncomeLoss", optional=True)
         deprec = value("DepreciationDepletionAndAmortization", "DepreciationAndAmortization", optional=True)
         if deprec is None:
-            deprec = value("Depreciation") + (value("AmortizationOfIntangibleAssets", optional=True) or 0)
-        ebitda_margin = round((op_inc + deprec) / rev_val * 100, 2)
-        debt = value("LongTermDebt", "LongTermDebtNoncurrent", instant=True)
-        equity = value("StockholdersEquity", instant=True)
-        if equity <= 0:
-            raise ValueError(f"Nonpositive equity for {ticker}")
-        debt_to_equity = round(debt / equity, 2)
+            deprec = value("Depreciation", optional=True)
+            if deprec is not None:
+                deprec += value("AmortizationOfIntangibleAssets", optional=True) or 0
+        ebitda_margin = round((op_inc + deprec) / rev_val * 100, 2) if op_inc is not None and deprec is not None else None
+        debt = value("LongTermDebt", "LongTermDebtNoncurrent", instant=True, optional=True)
+        equity = value("StockholdersEquity", instant=True, optional=True)
+        debt_to_equity = round(debt / equity, 2) if debt is not None and equity and equity > 0 else None
         ocf = value("NetCashProvidedByUsedInOperatingActivities")
         capex = value("PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets")
         fcf_val = ocf - capex
@@ -211,7 +204,7 @@ class SECFilingFetcher:
                     verbatim_excerpt=f"Revenue changed from ${previous['val']:,.0f} to ${rev_val:,.0f} ({rev_yoy:+.2f}%)."
                 )
             ),
-            ebitda_margin=FinancialMetric(
+            ebitda_margin=None if ebitda_margin is None else FinancialMetric(
                 name="EBITDA Margin",
                 value=ebitda_margin,
                 unit="percentage",
@@ -223,7 +216,7 @@ class SECFilingFetcher:
                     verbatim_excerpt=f"Operating income of ${op_inc:,.0f} plus available depreciation and amortization of ${deprec:,.0f}, divided by revenue."
                 )
             ),
-            debt_to_equity=FinancialMetric(
+            debt_to_equity=None if debt_to_equity is None else FinancialMetric(
                 name="Debt-to-Equity Ratio",
                 value=debt_to_equity,
                 unit="ratio",
@@ -247,58 +240,16 @@ class SECFilingFetcher:
                     verbatim_excerpt=f"Operating cash flows of ${ocf:,.0f} less capital expenditures of ${capex:,.0f} result in ${fcf_val:,.0f} USD free cash flow."
                 )
             ),
-            valuation_commentary=(
-                f"{entity_name} ({ticker}) reported {rev_period} "
-                f"year-over-year revenue change of {rev_yoy:+.1f}% and an estimated EBITDA margin of {ebitda_margin:.1f}%. "
-                f"Balance sheet financial leverage sits at a long-term debt-to-equity ratio of {debt_to_equity:.2f}x, "
-                f"underpinned by ${fcf_val / 1e9:.2f}B in annual free cash flow generation."
-            ),
-            data_quality_score=0.98
+            valuation_commentary=f"{entity_name} ({ticker}) reported {rev_yoy:+.1f}% annual revenue change in {rev_period}.",
+            data_quality_score=sum(x is not None for x in (ebitda_margin, debt_to_equity, rev_yoy, fcf_val)) / 4,
         )
 
     def generate_filing_chunks(self, ticker: str) -> list[SECChunk]:
-        """Produce discretely hashed textual chunks for hybrid RAG indexing."""
         report = self.extract_fundamental_metrics(ticker)
-        chunks = [
-            SECChunk(
-                chunk_id=report.revenue_growth.citation.chunk_id,
-                ticker=ticker,
-                filing_type="10-K",
-                period=report.fiscal_year,
-                section=report.revenue_growth.citation.section,
-                text=f"{report.revenue_growth.citation.verbatim_excerpt} Revenue growth reflects customer demand dynamics and product cycle expansion."
-            ),
-            SECChunk(
-                chunk_id=report.ebitda_margin.citation.chunk_id,
-                ticker=ticker,
-                filing_type="10-K",
-                period=report.fiscal_year,
-                section=report.ebitda_margin.citation.section,
-                text=f"{report.ebitda_margin.citation.verbatim_excerpt} Operational discipline and supply chain efficiencies supported margin stability."
-            ),
-            SECChunk(
-                chunk_id=report.debt_to_equity.citation.chunk_id,
-                ticker=ticker,
-                filing_type="10-K",
-                period=report.fiscal_year,
-                section=report.debt_to_equity.citation.section,
-                text=f"{report.debt_to_equity.citation.verbatim_excerpt} Debt maturities are structured with staggered long-term senior unsecured notes."
-            ),
-            SECChunk(
-                chunk_id=report.free_cash_flow.citation.chunk_id,
-                ticker=ticker,
-                filing_type="10-K",
-                period=report.fiscal_year,
-                section=report.free_cash_flow.citation.section,
-                text=f"{report.free_cash_flow.citation.verbatim_excerpt} Capital allocation prioritizes operational reinvestment, share repurchases, and dividends."
-            ),
-            SECChunk(
-                chunk_id=f"SEC-{ticker}-RISK-ITEM1A",
-                ticker=ticker,
-                filing_type="10-K",
-                period=report.fiscal_year,
-                section="Item 1A: Risk Factors",
-                text=f"Global macroeconomic volatility, competitive semiconductor/hardware pressures, supply chain disruptions, regulatory investigations, and foreign currency exchange fluctuations could adversely impact {ticker}'s quarterly earnings."
-            )
+        return [
+            SECChunk(chunk_id=m.citation.chunk_id, ticker=ticker, filing_type="10-K",
+                     period=report.fiscal_year, section=m.citation.section,
+                     text=m.citation.verbatim_excerpt)
+            for m in (report.revenue_growth, report.ebitda_margin, report.debt_to_equity, report.free_cash_flow)
+            if m is not None
         ]
-        return chunks

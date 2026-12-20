@@ -14,7 +14,7 @@ def build(destination: Path):
             html = asset.read_text().replace('"/static/', '"./')
             html = html.replace('<script src="./api.js"', '<script data-api="https://finagent-2-0.onrender.com/api/" src="./api.js"')
             (destination / asset.name).write_text(html)
-        elif asset.suffix in {".js", ".css", ".woff2", ".svg", ".md", ".txt"}:
+        elif asset.name == "issuers.json" or asset.suffix in {".js", ".css", ".woff2", ".svg", ".md", ".txt"}:
             shutil.copy(asset, destination)
     shutil.copytree(source / "demo", destination / "demo")
     (destination / ".nojekyll").touch()

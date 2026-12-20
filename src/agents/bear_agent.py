@@ -26,15 +26,16 @@ class BearAgent:
 
         citations = []
         if fundamentals:
-            if fundamentals.debt_to_equity.citation:
+            if fundamentals.debt_to_equity:
                 citations.append(fundamentals.debt_to_equity.citation.chunk_id)
-            if fundamentals.ebitda_margin.citation:
+            if fundamentals.ebitda_margin:
                 citations.append(fundamentals.ebitda_margin.citation.chunk_id)
 
         # Downside catalysts
         catalysts = []
-        dte = fundamentals.debt_to_equity.value if fundamentals else 1.25
-        catalysts.append(f"Long-term debt is {dte:.2f} times shareholders’ equity.")
+        dte = fundamentals.debt_to_equity.value if fundamentals and fundamentals.debt_to_equity else None
+        if dte is not None:
+            catalysts.append(f"Long-term debt is {dte:.2f} times shareholders’ equity.")
 
         if risk:
             catalysts.append(
@@ -56,7 +57,7 @@ class BearAgent:
 
         # Compute conviction score
         base_conviction = 0.55
-        if dte > 1.5:
+        if dte is not None and dte > 1.5:
             base_conviction += 0.10
         if risk and risk.var_95_historical > 2.5:
             base_conviction += 0.10
@@ -73,7 +74,7 @@ class BearAgent:
             thesis_title=f"{ticker} drawdown and market risk",
             counter_arguments=counter_arguments,
             upside_downside_catalysts=catalysts,
-            evidence_citations=citations or [f"SEC-{ticker}-DEBT-RISK", f"QUANT-{ticker}-CVAR"],
+            evidence_citations=citations or [f"QUANT-{ticker}-CVAR"],
             conviction_score=conviction
         )
 

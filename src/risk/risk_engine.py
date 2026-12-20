@@ -98,6 +98,7 @@ class QuantitativeRiskEngine:
         )
 
         return QuantRiskReport(
+            price_as_of=df["Date"].iloc[-1].date().isoformat(),
             market_source=df.attrs.get("data_source", "Unknown"),
             ticker=ticker,
             annualized_volatility=annualized_vol,
@@ -120,7 +121,7 @@ class QuantitativeRiskEngine:
 
             df_spy = self.market_fetcher.fetch_ohlcv("SPY", period="2y")
             if df_spy.empty:
-                return 1.05, 0.75
+                raise ValueError("Insufficient benchmark data")
 
             # Align on Date index
             df_a = df_asset[["Date", "Daily_Return"]].rename(columns={"Daily_Return": "asset_ret"})
@@ -128,19 +129,21 @@ class QuantitativeRiskEngine:
             merged = pd.merge(df_a, df_b, on="Date").dropna()
 
             if len(merged) < 20:
-                return 1.05, 0.75
+                raise ValueError("Insufficient benchmark data")
 
             cov = np.cov(merged["asset_ret"], merged["spy_ret"])
             var_spy = cov[1, 1]
             cov_asset_spy = cov[0, 1]
 
-            beta = float(cov_asset_spy / var_spy) if var_spy > 0 else 1.0
+            beta = float(cov_asset_spy / var_spy) if var_spy > 0 else float("nan")
             corr = float(np.corrcoef(merged["asset_ret"], merged["spy_ret"])[0, 1])
 
+            if not np.isfinite([beta, corr]).all():
+                raise ValueError("Undefined benchmark statistics")
             return round(beta, 2), round(corr, 2)
         except Exception as e:
             logger.warning(f"Error computing SPY covariance for {ticker}: {e}")
-            return 1.05, 0.75
+            raise ValueError("Insufficient benchmark data")
 
     def run_monte_carlo_gbm(
         self,

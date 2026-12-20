@@ -78,18 +78,8 @@ class ArbiterAgent:
         confidence = round(min(0.95, max(0.55, 0.50 + abs(net_edge) * 0.8)), 2)
 
         # Synthesis rationales
-        bull_summary = (
-            f"Bull case is anchored by the annual results (Revenue growth: "
-            f"{fundamentals.revenue_growth.value:+.1f}%, estimated EBITDA margin: {fundamentals.ebitda_margin.value:.1f}%), "
-            f"and {sentiment.bullish_percentage:.1f}% bullish sentiment distribution."
-            if (fundamentals and sentiment) else "Bull case supported by historical cash flow and resilience."
-        )
-
-        bear_summary = (
-            f"Bear case highlights downside vulnerabilities with 95% CVaR of {risk.cvar_95:.2f}%, "
-            f"Beta of {risk.beta_against_spy:.2f}x, and long-term debt to equity at {fundamentals.debt_to_equity.value:.2f}x."
-            if (risk and fundamentals) else "Bear case stresses tail risk and valuation headwinds."
-        )
+        bull_summary = " ".join(bull_turns[-1].upside_downside_catalysts) if bull_turns else "No bull case."
+        bear_summary = " ".join(bear_turns[-1].upside_downside_catalysts) if bear_turns else "No bear case."
 
         synthesis = (
             f"Average bull and bear scores were {avg_bull_conv:.2f} and {avg_bear_conv:.2f}. "
@@ -99,7 +89,7 @@ class ArbiterAgent:
 
         risks_to_monitor = [
             f"Daily drawdown exceeding historical 95% VaR threshold of {risk.var_95_historical if risk else 2.5:.2f}%",
-            f"A decline in estimated annual EBITDA margin below {fundamentals.ebitda_margin.value * 0.85 if fundamentals else 25.0:.1f}%",
+            "A decline in annual free cash flow",
             "Sharp reversal in institutional fund flows or escalation in regulatory litigation"
         ]
 

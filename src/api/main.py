@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 from config.settings import settings
 from src.backtest.backtest_engine import BacktestResult, VectorBTBacktestEngine
 from src.data_pipeline.news_fetcher import FinancialNewsFetcher
-from src.data_pipeline.sec_edgar import SECFilingFetcher
+from src.data_pipeline.sec_edgar import SECFilingFetcher, issuers
 from src.graph.state_graph import run_finagent_pipeline
 from src.nlp.finbert_sentiment import FinBERTSentimentEngine
 from src.risk.risk_engine import QuantitativeRiskEngine
@@ -55,7 +55,7 @@ backtest_engine = VectorBTBacktestEngine()
 
 
 class AnalysisRequest(BaseModel):
-    ticker: str = Field(default="AAPL", description="Stock ticker symbol")
+    ticker: str = Field(default="AAPL", pattern=r"^[a-zA-Z][a-zA-Z0-9.-]{0,9}$", description="Stock ticker symbol")
     horizon: str = Field(default="12m", description="Investment horizon (e.g. 3m, 6m, 12m, 24m)")
     risk_profile: Literal["Aggressive", "Moderate", "Conservative", "Defensive"] = Field(
         default="Moderate", description="User portfolio risk profile"
@@ -64,8 +64,8 @@ class AnalysisRequest(BaseModel):
 
 
 class BacktestRequest(BaseModel):
-    ticker: str = Field(default="AAPL", description="Stock ticker symbol")
-    period: str = Field(default="2y", description="Historical lookback period (e.g. 1y, 2y, 5y)")
+    ticker: str = Field(default="AAPL", pattern=r"^[a-zA-Z][a-zA-Z0-9.-]{0,9}$", description="Stock ticker symbol")
+    period: Literal["1y", "2y", "5y"] = Field(default="2y", description="Historical lookback period (e.g. 1y, 2y, 5y)")
     strategy_type: str = Field(default="agent_momentum_trend", description="Trading strategy rule name")
 
 
@@ -117,6 +117,11 @@ def run_analysis(req: AnalysisRequest) -> dict[str, Any]:
             "final_verdict": final_state["final_verdict"],
             "status_log": final_state["status_log"]
         }
+    except ValueError as exc:
+        reason = str(exc)
+        if reason.startswith(("No annual", "No matching", "Missing comparable", "No SEC issuer")):
+            raise HTTPException(422, "Comparable annual US filing data is unavailable for this symbol.") from exc
+        raise HTTPException(503, "Required financial or price data is unavailable. Try again later.") from exc
     except Exception as e:
         logger.error(f"Analysis failed for {req.ticker}: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail=str(e))
@@ -155,8 +160,10 @@ def run_backtest_endpoint(req: BacktestRequest):
     """Simulate strategy returns and benchmark against S&P 500 via VectorBT."""
     try:
         return backtest_engine.run_backtest(ticker=req.ticker.upper(), period=req.period)
+    except ValueError as exc:
+        raise HTTPException(503, "Insufficient price history for backtesting") from exc
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Backtest error: {e}")
+        raise HTTPException(status_code=500, detail="Backtest unavailable") from e
 
 
 if __name__ == "__main__":
@@ -167,9 +174,15 @@ if __name__ == "__main__":
 
 
 @app.get("/api/quotes/{ticker}")
-def quote_history(ticker: Literal["AAPL", "NVDA", "MSFT", "TSLA", "AMZN", "GOOGL"]):
+def quote_history(ticker: str):
     """Recent closes for the console watchlist, including source and cutoff."""
-    history = risk_engine.market_fetcher.fetch_ohlcv(ticker)
+    ticker = ticker.upper().replace(".", "-")
+    if ticker not in issuers():
+        raise HTTPException(422, "Symbol not in the listing directory")
+    try:
+        history = risk_engine.market_fetcher.fetch_ohlcv(ticker)
+    except ValueError as exc:
+        raise HTTPException(503, "Quote history unavailable") from exc
     closes = history.dropna(subset=["Close"]).tail(46)
     if len(closes) < 2:
         raise HTTPException(status_code=503, detail="Quote history unavailable")

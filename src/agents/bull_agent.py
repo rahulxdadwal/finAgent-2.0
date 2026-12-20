@@ -35,12 +35,14 @@ class BullAgent:
         # Upside catalysts
         catalysts = []
         rev_growth = fundamentals.revenue_growth.value if fundamentals else 8.5
-        ebitda = fundamentals.ebitda_margin.value if fundamentals else 30.0
+        ebitda = fundamentals.ebitda_margin.value if fundamentals and fundamentals.ebitda_margin else None
         fcf = fundamentals.free_cash_flow.value if fundamentals else 25.0
         catalysts.append(f"Annual revenue changed by {rev_growth:+.1f}% year over year.")
-        catalysts.append(f"Estimated EBITDA margin of {ebitda:.1f}% with ${fcf:.1f}B annual Free Cash Flow.")
+        catalysts.append(f"Annual free cash flow was ${fcf:.1f}B.")
+        if ebitda is not None:
+            catalysts.append(f"Estimated EBITDA margin was {ebitda:.1f}%.")
 
-        if sentiment and sentiment.key_drivers:
+        if sentiment and sentiment.sample_news and sentiment.key_drivers:
             catalysts.append(f"News signal: {sentiment.key_drivers[0]}")
 
         if risk and risk.monte_carlo:

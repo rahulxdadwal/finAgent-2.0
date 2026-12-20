@@ -28,8 +28,8 @@ class FundamentalsReport(BaseModel):
     cik: str | None = None
     fiscal_year: str = Field(default="Latest", description="Primary reporting period")
     revenue_growth: FinancialMetric
-    ebitda_margin: FinancialMetric
-    debt_to_equity: FinancialMetric
+    ebitda_margin: FinancialMetric | None
+    debt_to_equity: FinancialMetric | None
     free_cash_flow: FinancialMetric
     valuation_commentary: str = Field(description="Summary of fundamental health, cash conversion, and balance sheet resilience")
     data_quality_score: float = Field(ge=0.0, le=1.0, default=1.0, description="Verification confidence score of parsed filing")

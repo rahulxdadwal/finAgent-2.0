@@ -1,6 +1,8 @@
 """Market Data Ingestion with Caching & Feature Extraction."""
 
 import logging
+import time
+import re
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -27,27 +29,30 @@ class MarketDataFetcher:
     ) -> pd.DataFrame:
         """Fetch historical price action dataframe with OHLCV and daily log returns."""
         ticker = ticker.upper().strip()
+        if not re.fullmatch(r"[A-Z][A-Z0-9.-]{0,9}", ticker) or not re.fullmatch(r"[0-9]+[dym]", period):
+            raise ValueError("Invalid ticker or period")
         cache_path = self.cache_dir / f"{ticker}_{period}_{interval}.parquet"
 
-        if not force_refresh and cache_path.exists():
+        if not force_refresh and cache_path.exists() and time.time() - cache_path.stat().st_mtime < 3600:
             try:
                 df = pd.read_parquet(cache_path)
-                if not df.empty and "data_source" in df.attrs:
+                if not df.empty and df.attrs.get("data_source") == "Yahoo Finance":
                     return df
             except Exception as e:
                 logger.warning(f"Failed to read cached parquet for {ticker}: {e}")
 
         try:
             logger.info(f"Downloading market data for {ticker} (period={period}, interval={interval})")
-            t = yf.Ticker(ticker)
-            df = t.history(period=period, interval=interval)
-            df.attrs["data_source"] = "Yahoo Finance"
-            if df.empty:
-                logger.warning(f"yfinance returned empty dataframe for {ticker}, synthesizing realistic sample.")
-                df = self._generate_synthetic_ohlcv(ticker, days=504)
-        except Exception as e:
-            logger.warning(f"Error downloading {ticker} from yfinance: {e}. Using synthetic fallback.")
-            df = self._generate_synthetic_ohlcv(ticker, days=504)
+            df = yf.Ticker(ticker.replace(".", "-")).history(period=period, interval=interval)
+        except Exception as exc:
+            raise ValueError(f"Price history unavailable for {ticker}") from exc
+        required = ["Open", "High", "Low", "Close", "Volume"]
+        if df.empty or not set(required).issubset(df.columns):
+            raise ValueError(f"Price history unavailable for {ticker}")
+        df = df.dropna(subset=required)
+        if len(df) < 2 or not np.isfinite(df[required].values).all() or (df["Close"] <= 0).any():
+            raise ValueError(f"Insufficient price history for {ticker}")
+        df.attrs["data_source"] = "Yahoo Finance"
 
         # Standardize columns and compute log returns
         df = df.reset_index()
@@ -55,10 +60,6 @@ class MarketDataFetcher:
         date_col = "Date" if "Date" in df.columns else ("Datetime" if "Datetime" in df.columns else df.columns[0])
         df["Date"] = pd.to_datetime(df[date_col])
         df = df.sort_values("Date").reset_index(drop=True)
-
-        for col in ["Open", "High", "Low", "Close", "Volume"]:
-            if col not in df.columns:
-                df[col] = df["Close"] if "Close" in df.columns else 150.0
 
         df["Daily_Return"] = df["Close"].pct_change().fillna(0.0)
         df["Log_Return"] = np.log(df["Close"] / df["Close"].shift(1)).fillna(0.0)
@@ -75,33 +76,3 @@ class MarketDataFetcher:
         """Fetch benchmark daily returns for Beta and Sharpe computations."""
         df_bench = self.fetch_ohlcv(benchmark, period=period)
         return df_bench.set_index("Date")["Daily_Return"]
-
-    def _generate_synthetic_ohlcv(self, ticker: str, days: int = 504) -> pd.DataFrame:
-        """Generates realistic synthetic geometric random walk for offline/mock environments."""
-        np.random.seed(abs(hash(ticker)) % (2**32))
-        dates = pd.date_range(end=pd.Timestamp.today(), periods=days, freq="B")
-        
-        # Mean 12% annual return, 24% annual volatility
-        dt = 1 / 252
-        mu = 0.12
-        sigma = 0.24
-        base_price = 180.0 if ticker == "AAPL" else 220.0
-        
-        shocks = np.random.normal((mu - 0.5 * sigma**2) * dt, sigma * np.sqrt(dt), size=days)
-        price_series = base_price * np.exp(np.cumsum(shocks))
-        
-        high = price_series * (1.0 + np.random.uniform(0.002, 0.015, size=days))
-        low = price_series * (1.0 - np.random.uniform(0.002, 0.015, size=days))
-        open_p = low + (high - low) * np.random.uniform(0.2, 0.8, size=days)
-        volume = np.random.randint(25_000_000, 75_000_000, size=days)
-
-        result = pd.DataFrame({
-            "Date": dates,
-            "Open": open_p,
-            "High": high,
-            "Low": low,
-            "Close": price_series,
-            "Volume": volume
-        })
-        result.attrs["data_source"] = "Synthetic"
-        return result
