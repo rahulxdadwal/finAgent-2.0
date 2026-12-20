@@ -26,9 +26,9 @@ async function request(route, payload) {
       : {}),
   });
   if (!response.ok)
-    throw Error(
-      "The server could not complete this request (" + response.status + ").",
-    );
+    throw Object.assign(new Error("Request failed"), {
+      status: response.status,
+    });
   return response.json();
 }
 async function reportFor(state, refresh) {
@@ -38,7 +38,7 @@ async function reportFor(state, refresh) {
     risk_profile: state.risk,
     max_debate_rounds: +state.rounds,
   };
-  const key = JSON.stringify(payload);
+  const key = "verified-v2:" + JSON.stringify(payload);
   try {
     const cached = JSON.parse(sessionStorage.getItem("research"));
     if (!refresh && cached?.key === key && Date.now() - cached.time < 600000)
@@ -56,7 +56,12 @@ async function reportFor(state, refresh) {
     } catch {}
   }
   const value = await request("analyze", payload);
-  if (!value.final_verdict) throw Error("No verdict was returned.");
+  if (
+    value.ticker !== state.ticker ||
+    value.risk_metrics?.market_source === "Synthetic" ||
+    !value.final_verdict
+  )
+    throw Error("No verdict was returned.");
   try {
     sessionStorage.setItem(
       "research",
